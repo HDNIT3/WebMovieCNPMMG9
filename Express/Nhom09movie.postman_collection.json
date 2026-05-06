@@ -1,0 +1,47 @@
+{
+  "info": {
+    "_postman_id": "f58e718c-084a-47ac-bcfb-ad1e3fd0a527",
+    "name": "Nhom09movie",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "32945292"
+  },
+  "item": [
+    {
+      "name": "Test root url",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Indpd0BnbWFpbC5jb20iLCJpc2FkbWluIjoiTm8iLCJpYXQiOjE3Mzg3NjAzMzEsImV4cCI6MTczODc2MDM2MX0.zRt7JfYQ_K3RB_Y__So2plIlXmUCSZCzpKwY8nQkbpk",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3000/",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3000",
+          "path": [
+            ""
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
