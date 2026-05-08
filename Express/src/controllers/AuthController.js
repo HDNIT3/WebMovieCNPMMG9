@@ -1,7 +1,9 @@
 const AuthService = require('../services/AuthService');
-const RegisterResponseDto  = require('../dtos/response/RegisterResponseDto');
+const RegisterResponseDto = require('../dtos/response/RegisterResponseDto');
 const VerifyOtpResponseDto = require('../dtos/response/VerifyOtpResponseDto');
-const LoginResponseDto     = require('../dtos/response/LoginResponseDto');
+const LoginResponseDto = require('../dtos/response/LoginResponseDto');
+const ForgotPasswordResponseDto = require('../dtos/response/ForgotPasswordResponseDto');
+const ResetPasswordResponseDto = require('../dtos/response/ResetPasswordResponseDto');
 import Jwt from '../services/JwtService';
 
 const AuthController = {
@@ -80,7 +82,7 @@ const AuthController = {
 
             const { accessToken, refreshToken: newRefreshToken } = await AuthService.refreshToken(refreshToken);
 
-            
+
             res.cookie('accessToken', accessToken, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
@@ -110,11 +112,32 @@ const AuthController = {
 
             return res.status(200).json(LoginResponseDto.ok(data));
 
-            
+
         } catch (error) {
             return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.' });
         }
-    }
+    },
+    forgotPassword: async (req, res) => {
+        try {
+            await AuthService.forgotPassword(req.dto);
+            return res.status(200).json(ForgotPasswordResponseDto.ok());
+        } catch (error) {
+            return res.status(error.statusCode || 500).json(
+                ForgotPasswordResponseDto.fail(error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.')
+            );
+        }
+    },
+
+    resetPassword: async (req, res) => {
+        try {
+            await AuthService.resetPassword(req.dto);
+            return res.status(200).json(ResetPasswordResponseDto.ok());
+        } catch (error) {
+            return res.status(error.statusCode || 500).json(
+                ResetPasswordResponseDto.fail(error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.')
+            );
+        }
+    },
 };
 
 module.exports = AuthController;
