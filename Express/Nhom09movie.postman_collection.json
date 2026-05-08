@@ -1,47 +1,266 @@
 {
   "info": {
-    "_postman_id": "f58e718c-084a-47ac-bcfb-ad1e3fd0a527",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "name": "Nhom09movie",
+    "description": "Movie App - Group 09 | Register + OTP API Collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "32945292"
   },
   "item": [
     {
-      "name": "Test root url",
-      "protocolProfileBehavior": {
-        "disableBodyPruning": true
-      },
+      "name": "Auth",
+      "description": "Authentication endpoints: Register + OTP Verification",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"password123\",\n  \"username\": \"testuser01\",\n  \"firstName\": \"Nguyen\",\n  \"lastName\": \"Van A\",\n  \"phoneNumber\": \"0912345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/auth/register",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["auth", "register"]
+            },
+            "description": "Đăng ký tài khoản mới. Hệ thống sẽ gửi OTP qua email để kích hoạt."
+          },
+          "response": [
+            {
+              "name": "201 - Register Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"password123\",\n  \"username\": \"testuser01\",\n  \"firstName\": \"Nguyen\",\n  \"lastName\": \"Van A\",\n  \"phoneNumber\": \"0912345678\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/register","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","register"]}
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Đăng ký thành công! Vui lòng kiểm tra email để nhận mã OTP kích hoạt tài khoản (hiệu lực 5 phút).\"\n}"
+            },
+            {
+              "name": "400 - Validation Error (missing email)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"password123\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/register","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","register"]}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Dữ liệu đầu vào không hợp lệ.\",\n  \"errors\": [\n    {\"field\": \"email\", \"message\": \"Email là bắt buộc.\"}\n  ]\n}"
+            },
+            {
+              "name": "409 - Email already exists",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"password123\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/register","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","register"]}
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Email đã được sử dụng.\"\n}"
+            },
+            {
+              "name": "429 - Too Many Requests",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"password\": \"password123\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/register","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","register"]}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Quá nhiều yêu cầu. Vui lòng thử lại sau.\",\n  \"retryAfterSeconds\": 900\n}"
+            }
+          ]
+        },
+        {
+          "name": "Verify OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/auth/verify-otp",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3000",
+              "path": ["auth", "verify-otp"]
+            },
+            "description": "Xác minh OTP nhận qua email để kích hoạt tài khoản. OTP có hiệu lực 5 phút."
+          },
+          "response": [
+            {
+              "name": "200 - Verify OTP Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"otp\": \"123456\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/verify-otp","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","verify-otp"]}
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Kích hoạt tài khoản thành công! Bạn có thể đăng nhập ngay bây giờ.\"\n}"
+            },
+            {
+              "name": "400 - Invalid OTP",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"otp\": \"000000\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/verify-otp","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","verify-otp"]}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"OTP không hợp lệ hoặc đã hết hạn.\"\n}"
+            },
+            {
+              "name": "400 - Validation Error (invalid OTP format)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"otp\": \"abc\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/verify-otp","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","verify-otp"]}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Dữ liệu đầu vào không hợp lệ.\",\n  \"errors\": [\n    {\"field\": \"otp\", \"message\": \"OTP phải là 6 chữ số.\"}\n  ]\n}"
+            },
+            {
+              "name": "404 - Pending session expired",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"otp\": \"123456\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/verify-otp","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","verify-otp"]}
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Phiên đăng ký đã hết hạn. Vui lòng đăng ký lại.\"\n}"
+            },
+            {
+              "name": "429 - Too Many Requests",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type","value": "application/json","type": "text"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"testuser@example.com\",\n  \"otp\": \"123456\"\n}",
+                  "options": {"raw": {"language": "json"}}
+                },
+                "url": {"raw": "http://localhost:3000/auth/verify-otp","protocol": "http","host": ["localhost"],"port": "3000","path": ["auth","verify-otp"]}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type","value": "application/json"}],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Quá nhiều yêu cầu. Vui lòng thử lại sau.\",\n  \"retryAfterSeconds\": 900\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
       "request": {
         "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Indpd0BnbWFpbC5jb20iLCJpc2FkbWluIjoiTm8iLCJpYXQiOjE3Mzg3NjAzMzEsImV4cCI6MTczODc2MDM2MX0.zRt7JfYQ_K3RB_Y__So2plIlXmUCSZCzpKwY8nQkbpk",
-            "type": "text"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
+        "header": [],
         "url": {
           "raw": "http://localhost:3000/",
           "protocol": "http",
-          "host": [
-            "localhost"
-          ],
+          "host": ["localhost"],
           "port": "3000",
-          "path": [
-            ""
-          ]
-        }
+          "path": [""]
+        },
+        "description": "Kiểm tra server đang hoạt động"
       },
       "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
     }
   ]
 }
