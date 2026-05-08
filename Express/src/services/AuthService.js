@@ -1,1 +1,85 @@
-// Dịch vụ xác thực
+const bcrypt = require('bcryptjs');
+const redisClient  = require('../config/redis');
+const User         = require('../models/user');
+const OtpService   = require('./OtpService');
+const EmailService = require('./EmailService');
+
+const PENDING_TTL_SECONDS = 10 * 60;
+
+const AuthService = {
+    register: async (dto) => {
+        const { email, password, username, firstName, lastName, phoneNumber } = dto;
+
+        const existingEmail = await User.findOne({ email });
+        if (existingEmail) {
+            const err = new Error('Email đã được sử dụng.');
+            err.statusCode = 409;
+            throw err;
+        }
+
+        if (username) {
+            const existingUsername = await User.findOne({ username });
+            if (existingUsername) {
+                const err = new Error('Username đã được sử dụng.');
+                err.statusCode = 409;
+                throw err;
+            }
+        }
+
+        if (phoneNumber) {
+            const existingPhone = await User.findOne({ phoneNumber });
+            if (existingPhone) {
+                const err = new Error('Số điện thoại đã được sử dụng.');
+                err.statusCode = 409;
+                throw err;
+            }
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 12);
+
+        const otp = await OtpService.generateAndStore(email);
+
+        const pendingKey  = `pending:register:${email}`;
+        const pendingData = JSON.stringify({ username, email, password: hashedPassword, firstName, lastName, phoneNumber });
+        await redisClient.set(pendingKey, pendingData, { EX: PENDING_TTL_SECONDS });
+
+        await EmailService.sendRegisterOtp(email, otp);
+    },
+
+    verifyOtp: async (dto) => {
+        const { email, otp } = dto;
+
+        const isValid = await OtpService.verify(email, otp);
+        if (!isValid) {
+            const err = new Error('OTP không hợp lệ hoặc đã hết hạn.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const pendingKey = `pending:register:${email}`;
+        const pendingRaw = await redisClient.get(pendingKey);
+        if (!pendingRaw) {
+            const err = new Error('Phiên đăng ký đã hết hạn. Vui lòng đăng ký lại.');
+            err.statusCode = 404;
+            throw err;
+        }
+
+        const pendingData = JSON.parse(pendingRaw);
+
+        await User.create({
+            username:    pendingData.username,
+            email:       pendingData.email,
+            password:    pendingData.password,
+            firstName:   pendingData.firstName,
+            lastName:    pendingData.lastName,
+            phoneNumber: pendingData.phoneNumber,
+            role:        'USER',
+            status:      'ACTIVE'
+        });
+
+        await OtpService.delete(email);
+        await redisClient.del(pendingKey);
+    }
+};
+
+module.exports = AuthService;

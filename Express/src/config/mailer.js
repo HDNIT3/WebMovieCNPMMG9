@@ -1,20 +1,30 @@
-const nodemailer = require("nodemailer");
+require('dotenv').config();
+const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
-    service: "gmail",
+    service: 'gmail',
     auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS
     }
 });
 
-const sendEmail = async (to, subject, text) => {
-    await transporter.sendMail({
-        from: `"My App" <${process.env.EMAIL_USER}>`,
+/**
+ * Gửi email
+ * @param {string} to - Địa chỉ email người nhận
+ * @param {string} subject - Tiêu đề email
+ * @param {string} text - Nội dung text thuần (fallback)
+ * @param {string} [html] - Nội dung HTML (ưu tiên hiển thị)
+ */
+const sendEmail = async (to, subject, text, html = null) => {
+    const mailOptions = {
+        from: `"Movie App" <${process.env.EMAIL_USER}>`,
         to,
         subject,
         text
-    });
+    };
+    if (html) mailOptions.html = html;
+    await transporter.sendMail(mailOptions);
 };
 
 module.exports = sendEmail;
