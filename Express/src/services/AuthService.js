@@ -1,9 +1,13 @@
 const bcrypt = require('bcryptjs');
 const redisClient  = require('../config/redis');
 const User         = require('../models/user');
+const RefreshToken  = require('../models/refreshToken');
 const OtpService   = require('./OtpService');
 const EmailService = require('./EmailService');
-
+const { generateAccessToken,
+    generateRefreshToken,
+    generateNewTokensFromRefreshToken, checkTokenRevoked } = require('./JwtService');
+const user = require('../models/user');
 const PENDING_TTL_SECONDS = 10 * 60;
 
 const AuthService = {
@@ -79,7 +83,55 @@ const AuthService = {
 
         await OtpService.delete(email);
         await redisClient.del(pendingKey);
+    },
+
+    login : async (dto) => {
+        const { email, password } = dto;
+        const user = await User.findOne({ email });
+        if (!user) {
+            const err = new Error('Email hoặc mật khẩu không đúng.');
+            err.statusCode = 401;
+            throw err;
+        }
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) {
+            const err = new Error('Email hoặc mật khẩu không đúng.');
+            err.statusCode = 401;
+            throw err;
+        }
+        
+        const accessToken = await generateAccessToken(user);
+
+        console.log('Generated access token:', accessToken);
+
+        const refreshToken = await generateRefreshToken(user);
+
+        console.log('Generated refresh token:', refreshToken);
+
+        await RefreshToken.create({ RefreshToken: refreshToken , expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) , revoked: false });
+        console.log('Saved refresh token to database');
+        return { accessToken: accessToken , refreshToken: refreshToken };
+    },
+
+    refreshToken: async (refreshToken) => {
+        const isRevoked = await checkTokenRevoked(refreshToken);
+        if (isRevoked) {
+            const err = new Error('Refresh token không hợp lệ hoặc đã bị thu hồi. Vui lòng đăng nhập lại.');
+            err.statusCode = 401;
+            throw err;
+        }
+
+        
+        await RefreshToken.findOneAndUpdate({ RefreshToken: refreshToken }, { revoked: true });
+        
+        const { accessToken, refreshToken: newRefreshToken } = await generateNewTokensFromRefreshToken(refreshToken);
+
+        RefreshToken.create({ RefreshToken: newRefreshToken , expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) , revoked: false });
+
+        return { accessToken, refreshToken: newRefreshToken };
+    
     }
+        
 };
 
 module.exports = AuthService;
