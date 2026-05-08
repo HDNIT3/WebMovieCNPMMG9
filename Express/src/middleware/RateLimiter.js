@@ -10,6 +10,11 @@ const VERIFY_OTP_LIMIT = {
     WINDOW_SECONDS: 15 * 60
 };
 
+const LOGIN_LIMIT = {
+    MAX_ATTEMPTS: 5,
+    WINDOW_SECONDS: 5 * 60
+};
+
 const createRateLimiter = (prefix, maxAttempts, windowSeconds, getIdentifier = null) => {
     return async (req, res, next) => {
         try {
@@ -55,4 +60,10 @@ const verifyOtpRateLimiter = createRateLimiter(
     VERIFY_OTP_LIMIT.WINDOW_SECONDS
 );
 
-module.exports = { registerRateLimiter, verifyOtpRateLimiter };
+const loginRateLimiter = createRateLimiter(
+    'login',
+    LOGIN_LIMIT.MAX_ATTEMPTS,
+    LOGIN_LIMIT.WINDOW_SECONDS
+);
+
+module.exports = { registerRateLimiter, verifyOtpRateLimiter, loginRateLimiter };

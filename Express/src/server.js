@@ -3,12 +3,14 @@ const express = require('express');
 const configViewEngine = require('./config/viewEngine');
 const initWebRoute = require('./route/AppRouter');
 const connectDB = require('./config/configdb');
+import cookieParser from 'cookie-parser';
 // Redis client kết nối ngay khi import
 require('./config/redis');
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 const startServer = async () => {
     await connectDB();
