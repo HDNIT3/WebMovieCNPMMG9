@@ -1,7 +1,8 @@
 const RegisterRequestDto  = require('../dtos/request/RegisterRequestDto');
 const VerifyOtpRequestDto = require('../dtos/request/VerifyOtpRequestDto');
 const LoginRequestDto     = require('../dtos/request/LoginRequestDto');
-
+const ForgotPasswordRequestDto = require('../dtos/request/ForgotPasswordRequestDto');
+const ResetPasswordRequestDto  = require('../dtos/request/ResetPasswordRequestDto');
 const validationError = (res, errors) => {
     return res.status(400).json({
         success: false,
@@ -39,4 +40,21 @@ const validateLogin = (req, res, next) => {
     next();
 }
 
-module.exports = { validateRegister, validateVerifyOtp, validateLogin };
+const validateForgotPassword = (req, res, next) => {
+    const dto = new ForgotPasswordRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
+const validateResetPassword = (req, res, next) => {
+    const dto = new ResetPasswordRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
+
+module.exports = { validateRegister, validateVerifyOtp, validateLogin, validateForgotPassword, validateResetPassword };

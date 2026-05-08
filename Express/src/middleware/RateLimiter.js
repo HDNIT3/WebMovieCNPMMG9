@@ -15,6 +15,11 @@ const LOGIN_LIMIT = {
     WINDOW_SECONDS: 5 * 60
 };
 
+const FORGOT_PASSWORD_LIMIT = {
+    MAX_ATTEMPTS: 5,
+    WINDOW_SECONDS: 5 * 60
+};
+
 const createRateLimiter = (prefix, maxAttempts, windowSeconds, getIdentifier = null) => {
     return async (req, res, next) => {
         try {
@@ -66,4 +71,10 @@ const loginRateLimiter = createRateLimiter(
     LOGIN_LIMIT.WINDOW_SECONDS
 );
 
-module.exports = { registerRateLimiter, verifyOtpRateLimiter, loginRateLimiter };
+const forgotPasswordRateLimiter = createRateLimiter(
+    'forgot',
+    FORGOT_PASSWORD_LIMIT.MAX_ATTEMPTS,
+    FORGOT_PASSWORD_LIMIT.WINDOW_SECONDS
+);
+
+module.exports = { registerRateLimiter, verifyOtpRateLimiter, loginRateLimiter, forgotPasswordRateLimiter };

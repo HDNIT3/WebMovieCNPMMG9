@@ -1,8 +1,8 @@
 const bcrypt = require('bcryptjs');
-const redisClient  = require('../config/redis');
-const User         = require('../models/user');
-const RefreshToken  = require('../models/refreshToken');
-const OtpService   = require('./OtpService');
+const redisClient = require('../config/redis');
+const User = require('../models/user');
+const RefreshToken = require('../models/refreshToken');
+const OtpService = require('./OtpService');
 const EmailService = require('./EmailService');
 const { generateAccessToken,
     generateRefreshToken,
@@ -43,7 +43,7 @@ const AuthService = {
 
         const otp = await OtpService.generateAndStore(email);
 
-        const pendingKey  = `pending:register:${email}`;
+        const pendingKey = `pending:register:${email}`;
         const pendingData = JSON.stringify({ username, email, password: hashedPassword, firstName, lastName, phoneNumber });
         await redisClient.set(pendingKey, pendingData, { EX: PENDING_TTL_SECONDS });
 
@@ -71,21 +71,21 @@ const AuthService = {
         const pendingData = JSON.parse(pendingRaw);
 
         await User.create({
-            username:    pendingData.username,
-            email:       pendingData.email,
-            password:    pendingData.password,
-            firstName:   pendingData.firstName,
-            lastName:    pendingData.lastName,
+            username: pendingData.username,
+            email: pendingData.email,
+            password: pendingData.password,
+            firstName: pendingData.firstName,
+            lastName: pendingData.lastName,
             phoneNumber: pendingData.phoneNumber,
-            role:        'USER',
-            status:      'ACTIVE'
+            role: 'USER',
+            status: 'ACTIVE'
         });
 
         await OtpService.delete(email);
         await redisClient.del(pendingKey);
     },
 
-    login : async (dto) => {
+    login: async (dto) => {
         const { email, password } = dto;
         const user = await User.findOne({ email });
         if (!user) {
@@ -99,7 +99,7 @@ const AuthService = {
             err.statusCode = 401;
             throw err;
         }
-        
+
         const accessToken = await generateAccessToken(user);
 
         console.log('Generated access token:', accessToken);
@@ -108,9 +108,9 @@ const AuthService = {
 
         console.log('Generated refresh token:', refreshToken);
 
-        await RefreshToken.create({ RefreshToken: refreshToken , expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) , revoked: false });
+        await RefreshToken.create({ RefreshToken: refreshToken, expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), revoked: false });
         console.log('Saved refresh token to database');
-        return { accessToken: accessToken , refreshToken: refreshToken };
+        return { accessToken: accessToken, refreshToken: refreshToken };
     },
 
     refreshToken: async (refreshToken) => {
@@ -121,17 +121,53 @@ const AuthService = {
             throw err;
         }
 
-        
+
         await RefreshToken.findOneAndUpdate({ RefreshToken: refreshToken }, { revoked: true });
-        
+
         const { accessToken, refreshToken: newRefreshToken } = await generateNewTokensFromRefreshToken(refreshToken);
 
-        RefreshToken.create({ RefreshToken: newRefreshToken , expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) , revoked: false });
+        RefreshToken.create({ RefreshToken: newRefreshToken, expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), revoked: false });
 
         return { accessToken, refreshToken: newRefreshToken };
+
+    },
+    forgotPassword: async (dto) => {
+        const { email } = dto;
+
+        const existingUser = await User.findOne({ email });
+        if (!existingUser) {
+            const err = new Error('Email không tồn tại.');
+            err.statusCode = 404;
+            throw err;
+        }
+
+        const otp = await OtpService.generateAndStoreReset(email);
+        await EmailService.sendResetOtp(email, otp);
+    },
+
+    resetPassword: async (dto) => {
+        const { email, otp, newPassword } = dto;
+
     
-    }
-        
+        const existingUser = await User.findOne({ email });
+        if (!existingUser) {
+            const err = new Error('Email không tồn tại.');
+            err.statusCode = 404;
+            throw err;
+        }
+
+        const isValid = await OtpService.verifyReset(email, otp);
+        if (!isValid) {
+            const err = new Error('OTP không hợp lệ hoặc đã hết hạn.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 12);
+        await User.updateOne({ _id: existingUser._id }, { password: hashedPassword });
+        await OtpService.deleteReset(email);
+    },
+
 };
 
 module.exports = AuthService;
