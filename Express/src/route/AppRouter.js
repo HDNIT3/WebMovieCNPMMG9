@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const authRouter = require('./AuthRouter');
-
+const userRouter = require('./UserRouter');
 const initWebRoute = (app) => {
     // Health check
     router.get('/', (req, res) => {
@@ -10,6 +10,8 @@ const initWebRoute = (app) => {
 
     // Auth routes
     app.use('/auth', authRouter);
+
+    app.use('/user', userRouter);
 
     // Mount main router
     app.use('/', router);
