@@ -4,7 +4,7 @@ const VerifyOtpResponseDto = require('../dtos/response/VerifyOtpResponseDto');
 const LoginResponseDto = require('../dtos/response/LoginResponseDto');
 const ForgotPasswordResponseDto = require('../dtos/response/ForgotPasswordResponseDto');
 const ResetPasswordResponseDto = require('../dtos/response/ResetPasswordResponseDto');
-import Jwt from '../services/JwtService';
+const Jwt = require('../services/JwtService');
 
 const AuthController = {
     register: async (req, res) => {
@@ -113,6 +113,28 @@ const AuthController = {
             return res.status(200).json(LoginResponseDto.ok(data));
 
 
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.' });
+        }
+    },
+
+    logout: async (req, res) => {
+        try {
+            const refreshToken = req.cookies.refreshToken;
+
+            await AuthService.logout(refreshToken);
+
+            const cookieOptions = {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'Strict',
+                expires: new Date(0)
+            };
+
+            res.clearCookie('accessToken', cookieOptions);
+            res.clearCookie('refreshToken', cookieOptions);
+
+            return res.status(200).json({ success: true, message: 'Đăng xuất thành công!' });
         } catch (error) {
             return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.' });
         }

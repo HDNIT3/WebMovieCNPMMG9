@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
-import RefreshToken from '../models/refreshToken';
-import User from '../models/user';
+const RefreshToken = require('../models/refreshToken');
+const User = require('../models/user');
 
 const generateAccessToken = (user) => {
     return jwt.sign(
@@ -78,7 +78,7 @@ const verifyToken = (
 
 const checkTokenRevoked = async (token) => {
     const storedToken = await RefreshToken.findOne({ RefreshToken: token });
-    return !storedToken || storedToken.revoked || storedToken.expiresAt < new Date();
+    return !storedToken || storedToken.revoked || storedToken.expires < new Date();
 };
 
 module.exports = {
