@@ -126,10 +126,15 @@ const AuthService = {
 
         const { accessToken, refreshToken: newRefreshToken } = await generateNewTokensFromRefreshToken(refreshToken);
 
-        RefreshToken.create({ RefreshToken: newRefreshToken, expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), revoked: false });
+        await RefreshToken.create({ RefreshToken: newRefreshToken, expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), revoked: false });
 
         return { accessToken, refreshToken: newRefreshToken };
 
+    },
+    logout: async (refreshToken) => {
+        if (refreshToken) {
+            await RefreshToken.findOneAndUpdate({ RefreshToken: refreshToken }, { revoked: true });
+        }
     },
     forgotPassword: async (dto) => {
         const { email } = dto;

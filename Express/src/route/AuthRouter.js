@@ -9,6 +9,7 @@ router.post('/register', registerRateLimiter, validateRegister, AuthController.r
 router.post('/verify-otp', validateVerifyOtp, AuthController.verifyOtp);
 router.post('/login', loginRateLimiter, validateLogin, AuthController.login);
 router.post('/refresh', AuthController.refreshToken);
+router.post('/logout', AuthController.logout);
 router.post('/forgot-password', forgotPasswordRateLimiter, validateForgotPassword, AuthController.forgotPassword);
 router.post('/reset-password', validateResetPassword, AuthController.resetPassword);
 
