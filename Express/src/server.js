@@ -1,16 +1,28 @@
 require('dotenv').config();
 const express = require('express');
+const cors = require('cors');
 const configViewEngine = require('./config/viewEngine');
 const initWebRoute = require('./route/AppRouter');
 const connectDB = require('./config/configdb');
 import cookieParser from 'cookie-parser';
-// Redis client kết nối ngay khi import
+
 require('./config/redis');
 
 const app = express();
+
+app.use(cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+app.use((req, res, next) => {
+    console.log(`[FE Connected] ${req.method} ${req.url}`);
+    next();
+});
 
 const startServer = async () => {
     await connectDB();
@@ -22,7 +34,6 @@ const startServer = async () => {
 
     app.listen(port, () => {
         console.log(`[Server] Backend đang chạy trên cổng: ${port}`);
-        console.log(`[Server] Môi trường: ${process.env.NODE_ENV || 'development'}`);
     });
 };
 
