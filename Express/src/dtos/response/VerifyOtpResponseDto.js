@@ -17,3 +17,4 @@ class VerifyOtpResponseDto {
 }
 
 module.exports = VerifyOtpResponseDto;
+

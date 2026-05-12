@@ -17,7 +17,6 @@ const redisClient = createClient({
 });
 
 redisClient.on('error', (err) => {
-    // Chỉ log lỗi lần đầu để tránh spam
     if (!redisClient._errorLogged) {
         console.error('[Redis] Lỗi kết nối:', err.message);
         redisClient._errorLogged = true;

@@ -70,19 +70,35 @@ const AuthService = {
 
         const pendingData = JSON.parse(pendingRaw);
 
-        await User.create({
-            username: pendingData.username,
+        const userData = {
             email: pendingData.email,
             password: pendingData.password,
-            firstName: pendingData.firstName,
-            lastName: pendingData.lastName,
-            phoneNumber: pendingData.phoneNumber,
             role: 'USER',
-            status: 'ACTIVE'
-        });
+            status: 'ACTIVE',
+        };
+
+        if (pendingData.username)    userData.username    = pendingData.username;
+        if (pendingData.firstName)   userData.firstName   = pendingData.firstName;
+        if (pendingData.lastName)    userData.lastName    = pendingData.lastName;
+        if (pendingData.phoneNumber) userData.phoneNumber = pendingData.phoneNumber;
+
+        await User.create(userData);
 
         await OtpService.delete(email);
         await redisClient.del(pendingKey);
+    },
+
+    resendOtp: async ({ email }) => {
+        const pendingKey = `pending:register:${email}`;
+        const pendingRaw = await redisClient.get(pendingKey);
+        if (!pendingRaw) {
+            const err = new Error('Phiên đăng ký đã hết hạn. Vui lòng đăng ký lại.');
+            err.statusCode = 404;
+            throw err;
+        }
+
+        const otp = await OtpService.generateAndStore(email);
+        await EmailService.sendRegisterOtp(email, otp);
     },
 
     login: async (dto) => {

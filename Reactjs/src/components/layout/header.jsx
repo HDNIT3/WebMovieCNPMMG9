@@ -12,7 +12,7 @@ function Avatar({ name, avatarUrl }) {
   return <span className="avatar-circle">{avatarUrl ? <img src={avatarUrl} alt={name} /> : initials}</span>
 }
 
-export default function Header({ searchTerm, onSearchChange, onLoginClick, onNavigateHome, onFlash }) {
+export default function Header({ searchTerm, onSearchChange, onLoginClick, onRegisterClick, onNavigateHome, onFlash }) {
   const { isAuthenticated, user, logout } = useAuth()
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileName = user?.username || user?.email || 'Người xem'
@@ -100,7 +100,7 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onNav
               <button type="button" className="btn btn-login" onClick={onLoginClick}>
                 Đăng nhập
               </button>
-              <button type="button" className="btn btn-outline-light btn-signup">
+              <button type="button" className="btn btn-outline-light btn-signup" onClick={onRegisterClick}>
                 Đăng ký
               </button>
             </>
@@ -110,3 +110,4 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onNav
     </header>
   )
 }
+

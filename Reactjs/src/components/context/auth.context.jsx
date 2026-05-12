@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { readStoredUser, writeStoredUser } from '../../util/api.js'
 import { loginWithCredentials, logoutSession } from '../../services/auth.api.js'
@@ -84,3 +83,4 @@ export function useAuth() {
 
   return context
 }
+

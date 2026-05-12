@@ -1,5 +1,6 @@
 const RegisterRequestDto  = require('../dtos/request/RegisterRequestDto');
 const VerifyOtpRequestDto = require('../dtos/request/VerifyOtpRequestDto');
+const ResendOtpRequestDto = require('../dtos/request/ResendOtpRequestDto');
 const LoginRequestDto     = require('../dtos/request/LoginRequestDto');
 const ForgotPasswordRequestDto = require('../dtos/request/ForgotPasswordRequestDto');
 const ResetPasswordRequestDto  = require('../dtos/request/ResetPasswordRequestDto');
@@ -25,6 +26,16 @@ const validateRegister = (req, res, next) => {
 
 const validateVerifyOtp = (req, res, next) => {
     const dto    = new VerifyOtpRequestDto(req.body);
+    const errors = dto.validate();
+
+    if (errors.length > 0) return validationError(res, errors);
+
+    req.dto = dto;
+    next();
+};
+
+const validateResendOtp = (req, res, next) => {
+    const dto    = new ResendOtpRequestDto(req.body);
     const errors = dto.validate();
 
     if (errors.length > 0) return validationError(res, errors);
@@ -66,4 +77,5 @@ const validateEditProfile = (req, res, next) => {
     next();
 };
 
-module.exports = { validateRegister, validateVerifyOtp, validateLogin, validateForgotPassword, validateResetPassword, validateEditProfile };
+module.exports = { validateRegister, validateVerifyOtp, validateResendOtp, validateLogin, validateForgotPassword, validateResetPassword, validateEditProfile };
+

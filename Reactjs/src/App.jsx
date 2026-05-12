@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Provider } from 'react-redux'
 import './App.css'
+import store from './store/store.js'
 import { AuthProvider, useAuth } from './components/context/auth.context.jsx'
 import Header from './components/layout/header.jsx'
 import HomePage from './pages/home.jsx'
 import LoginPage from './pages/login.jsx'
+import RegisterPage from './pages/register.jsx'
+import VerifyOtpPage from './pages/verify-otp.jsx'
 import { featuredMovies } from './data/movieData_Test.js'
 import UserProfilePage from './pages/userProfile.jsx'
 function AppShell() {
@@ -24,8 +28,15 @@ function AppShell() {
     })
   }, [searchTerm])
 
+  const flashTimerRef = useRef(null)
+
   const setFlashMessage = (message, variant = 'info') => {
     setFlash({ message, variant })
+
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
+    flashTimerRef.current = setTimeout(() => {
+      setFlash({ message: '', variant: 'info' })
+    }, 4000)
   }
 
   useEffect(() => {
@@ -97,11 +108,12 @@ function AppShell() {
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         onLoginClick={() => handleNavigatePage('/login')}
+        onRegisterClick={() => handleNavigatePage('/register')}
         onNavigateHome={handleNavigatePage}
         onFlash={setFlashMessage}
       />
 
-      <main className={`app-main ${page === '/login' && !isAuthenticated ? 'app-main--login' : ''}`}>
+      <main className={`app-main ${['/login', '/register', '/verify-otp'].includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
         {flash.message ? (
           <div className="container-fluid px-3 px-lg-4 pt-3 pt-lg-0">
             <div className={`alert alert-${flash.variant} alert-modern mb-4`} role="alert">
@@ -114,6 +126,20 @@ function AppShell() {
           <LoginPage
             onBackHome={() => handleNavigatePage('/')}
             onLoginSuccess={handleLoginSuccess}
+            onFlash={setFlashMessage}
+            onRegisterClick={() => handleNavigatePage('/register')}
+          />
+        ) : page === '/register' && !isAuthenticated ? (
+          <RegisterPage
+            onBackHome={() => handleNavigatePage('/')}
+            onLoginClick={() => handleNavigatePage('/login')}
+            onFlash={setFlashMessage}
+            onRegisterSuccess={() => handleNavigatePage('/verify-otp')}
+          />
+        ) : page === '/verify-otp' && !isAuthenticated ? (
+          <VerifyOtpPage
+            onVerifySuccess={() => handleNavigatePage('/login')}
+            onBackRegister={() => handleNavigatePage('/register')}
             onFlash={setFlashMessage}
           />
         ) : page === '/admin/profile' || page === '/user/profile' ? (
@@ -134,8 +160,11 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>
+    <Provider store={store}>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </Provider>
   )
 }
+

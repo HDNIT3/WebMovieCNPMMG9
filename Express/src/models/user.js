@@ -22,4 +22,12 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+const SPARSE_FIELDS = ['username', 'phoneNumber'];
+userSchema.pre('save', function (next) {
+  SPARSE_FIELDS.forEach((field) => {
+    if (this[field] == null) this[field] = undefined;
+  });
+  next();
+});
+
 module.exports = mongoose.models.User || mongoose.model('User', userSchema);

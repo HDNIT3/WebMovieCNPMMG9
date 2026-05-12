@@ -106,3 +106,4 @@ export default function HomePage({ isAuthenticated, movies, onLoginClick, onSear
     </>
   )
 }
+

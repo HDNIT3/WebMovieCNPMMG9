@@ -4,7 +4,6 @@ import babel from '@rolldown/plugin-babel'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, dirname(fileURLToPath(import.meta.url)), '')
   const proxyTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:3000'
@@ -22,3 +21,4 @@ export default defineConfig(({ mode }) => {
     }
   }
 })
+

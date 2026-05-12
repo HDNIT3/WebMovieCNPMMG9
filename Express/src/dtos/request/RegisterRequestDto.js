@@ -55,3 +55,4 @@ class RegisterRequestDto {
 }
 
 module.exports = RegisterRequestDto;
+
