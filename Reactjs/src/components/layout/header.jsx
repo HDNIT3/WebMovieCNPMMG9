@@ -16,6 +16,7 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onNav
   const { isAuthenticated, user, logout } = useAuth()
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileName = user?.username || user?.email || 'Người xem'
+  const profilePage = user?.role === 'ADMIN' ? '/admin/profile' : '/user/profile'
 
   return (
     <header className="app-header navbar navbar-expand-lg navbar-dark fixed-top">
@@ -66,8 +67,15 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onNav
                       <p>{user?.role === 'ADMIN' ? 'Quản trị viên' : 'Người xem'}</p>
                     </div>
                   </div>
-                  <button type="button" className="dropdown-item-custom" onClick={() => onFlash('Phần cài đặt tài khoản sẽ do nhóm chức năng khác xử lý.', 'info')}>
-                    Cài đặt tài khoản
+                  <button
+                    type="button"
+                    className="dropdown-item-custom"
+                    onClick={() => {
+                      onNavigateHome(profilePage)
+                      setProfileMenuOpen(false)
+                    }}
+                  >
+                    {user?.role === 'ADMIN' ? 'Trang quản trị' : 'Hồ sơ của tôi'}
                   </button>
                   <button type="button" className="dropdown-item-custom" onClick={() => onFlash('Danh sách phim đã xem sẽ được mở rộng ở module khác.', 'info')}>
                     Phim đã xem

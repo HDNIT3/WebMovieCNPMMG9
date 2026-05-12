@@ -17,9 +17,9 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash }) {
     setErrorMessage('')
 
     try {
-      await login(form)
+      const sessionUser = await login(form)
       onFlash('Đăng nhập thành công. Chào mừng bạn quay lại!', 'success')
-      onLoginSuccess()
+      onLoginSuccess(sessionUser?.url || '/')
     } catch (error) {
       setErrorMessage(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.')
     } finally {
