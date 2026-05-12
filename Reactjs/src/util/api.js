@@ -23,3 +23,4 @@ export function writeStoredUser(user) {
 
   window.localStorage.removeItem(AUTH_STORAGE_KEY)
 }
+

@@ -29,6 +29,15 @@ const AuthController = {
         }
     },
 
+    resendOtp: async (req, res) => {
+        try {
+            await AuthService.resendOtp(req.dto);
+            return res.status(200).json({ success: true, message: 'Mã OTP mới đã được gửi tới email của bạn.' });
+        } catch (error) {
+            return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Đã xảy ra lỗi.' });
+        }
+    },
+
     login: async (req, res) => {
         try {
             const { accessToken, refreshToken } = await AuthService.login(req.dto);

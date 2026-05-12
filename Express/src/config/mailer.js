@@ -9,13 +9,6 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-/**
- * Gửi email
- * @param {string} to - Địa chỉ email người nhận
- * @param {string} subject - Tiêu đề email
- * @param {string} text - Nội dung text thuần (fallback)
- * @param {string} [html] - Nội dung HTML (ưu tiên hiển thị)
- */
 const sendEmail = async (to, subject, text, html = null) => {
     const mailOptions = {
         from: `"Movie App" <${process.env.EMAIL_USER}>`,

@@ -275,6 +275,24 @@
   align-items: center;
 }
 
+/* OTP input */
+.otp-input {
+  letter-spacing: 0.5em;
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  padding-left: 48px !important;
+  color: #fff;
+}
+
+.otp-counter {
+  display: block;
+  text-align: right;
+  font-size: 0.78rem;
+  color: rgba(226, 232, 240, 0.5);
+  margin-top: 4px;
+}
+
 .alert-modern {
   border-radius: 18px;
   border: 0;
@@ -643,6 +661,38 @@
   left: 16px;
   top: 50%;
   transform: translateY(-50%);
+}
+
+/* Nút mắt toggle password */
+.password-toggle {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.55);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.password-toggle:hover {
+  color: #93c5fd;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.password-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Đẩy padding phải để text không bị che bởi nút mắt */
+.input-password {
+  padding-right: 46px !important;
 }
 
 .link-button {

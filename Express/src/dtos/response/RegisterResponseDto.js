@@ -17,3 +17,4 @@ class RegisterResponseDto {
 }
 
 module.exports = RegisterResponseDto;
+

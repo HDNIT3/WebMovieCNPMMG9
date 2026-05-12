@@ -5,7 +5,7 @@ function InputIcon({ children }) {
   return <span className="field-icon">{children}</span>
 }
 
-export default function LoginPage({ onBackHome, onLoginSuccess, onFlash }) {
+export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegisterClick }) {
   const { login } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -134,7 +134,10 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash }) {
             </div>
 
             <div className="auth-footer-note">
-              Chưa có tài khoản? <button type="button" className="link-button">Đăng ký ngay</button>
+              Chưa có tài khoản?{' '}
+              <button type="button" className="link-button" onClick={onRegisterClick}>
+                Đăng ký ngay
+              </button>
             </div>
           </form>
         </div>
@@ -142,3 +145,4 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash }) {
     </section>
   )
 }
+
