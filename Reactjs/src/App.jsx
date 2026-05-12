@@ -8,6 +8,8 @@ import HomePage from './pages/home.jsx'
 import LoginPage from './pages/login.jsx'
 import RegisterPage from './pages/register.jsx'
 import VerifyOtpPage from './pages/verify-otp.jsx'
+import ForgotPasswordPage from './pages/forgot-password.jsx'
+import ResetPasswordPage from './pages/reset-password.jsx'
 import { featuredMovies } from './data/movieData_Test.js'
 import UserProfilePage from './pages/userProfile.jsx'
 function AppShell() {
@@ -15,6 +17,7 @@ function AppShell() {
   const [page, setPage] = useState(() => window.location.pathname || '/')
   const [searchTerm, setSearchTerm] = useState('')
   const [flash, setFlash] = useState({ message: '', variant: 'info' })
+  const authPages = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password']
 
   const filteredMovies = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase()
@@ -53,16 +56,28 @@ function AppShell() {
 
   const handleNavigatePage = (nextPage = '/') => {
     const targetPage = nextPage.startsWith('/') ? nextPage : `/${nextPage}`
+    const targetUrl = new URL(targetPage, window.location.origin)
+    const nextPath = targetUrl.pathname
+    const nextHref = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`
 
-    if (window.location.pathname !== targetPage) {
-      window.history.pushState({}, '', targetPage)
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextHref) {
+      window.history.pushState({}, '', nextHref)
     }
 
-    setPage(targetPage)
+    setPage(nextPath)
   }
 
   const handleLoginSuccess = (nextPage = '/') => {
     handleNavigatePage(nextPage)
+  }
+
+  const handleForgotSent = (email) => {
+    if (email) {
+      handleNavigatePage(`/reset-password?email=${encodeURIComponent(email)}`)
+      return
+    }
+
+    handleNavigatePage('/reset-password')
   }
 
   const renderRolePage = () => {
@@ -113,7 +128,7 @@ function AppShell() {
         onFlash={setFlashMessage}
       />
 
-      <main className={`app-main ${['/login', '/register', '/verify-otp'].includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
+      <main className={`app-main ${authPages.includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
         {flash.message ? (
           <div className="container-fluid px-3 px-lg-4 pt-3 pt-lg-0">
             <div className={`alert alert-${flash.variant} alert-modern mb-4`} role="alert">
@@ -127,6 +142,7 @@ function AppShell() {
             onBackHome={() => handleNavigatePage('/')}
             onLoginSuccess={handleLoginSuccess}
             onFlash={setFlashMessage}
+            onForgotPassword={() => handleNavigatePage('/forgot-password')}
             onRegisterClick={() => handleNavigatePage('/register')}
           />
         ) : page === '/register' && !isAuthenticated ? (
@@ -141,6 +157,20 @@ function AppShell() {
             onVerifySuccess={() => handleNavigatePage('/login')}
             onBackRegister={() => handleNavigatePage('/register')}
             onFlash={setFlashMessage}
+          />
+        ) : page === '/forgot-password' && !isAuthenticated ? (
+          <ForgotPasswordPage
+            onBackHome={() => handleNavigatePage('/')}
+            onBackLogin={() => handleNavigatePage('/login')}
+            onFlash={setFlashMessage}
+            onSentOtp={handleForgotSent}
+          />
+        ) : page === '/reset-password' && !isAuthenticated ? (
+          <ResetPasswordPage
+            onBackForgot={() => handleNavigatePage('/forgot-password')}
+            onBackLogin={() => handleNavigatePage('/login')}
+            onFlash={setFlashMessage}
+            onResetSuccess={() => handleNavigatePage('/login')}
           />
         ) : page === '/admin/profile' || page === '/user/profile' ? (
           renderRolePage()
