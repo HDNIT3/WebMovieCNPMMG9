@@ -5,7 +5,7 @@ import Header from './components/layout/header.jsx'
 import HomePage from './pages/home.jsx'
 import LoginPage from './pages/login.jsx'
 import { featuredMovies } from './data/movieData_Test.js'
-
+import UserProfilePage from './pages/userProfile.jsx'
 function AppShell() {
   const { isAuthenticated, isBootstrapping } = useAuth()
   const [page, setPage] = useState(() => window.location.pathname || '/')
@@ -57,39 +57,19 @@ function AppShell() {
   const renderRolePage = () => {
     if (page === '/admin/profile') {
       return (
-        <section className="container-fluid px-3 px-lg-4 section-block">
-          <div className="hero-card">
-            <div className="hero-copy">
-              <p className="eyebrow">ADMIN</p>
-              <h1>Trang quản trị</h1>
-              
-              <div className="hero-actions">
-                <button type="button" className="btn btn-primary btn-hero" onClick={() => handleNavigatePage('/')}>
-                  Về trang chủ
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <UserProfilePage
+          onFlash={setFlashMessage}
+          onBackHome={() => handleNavigatePage('/')}
+        />
       )
     }
 
     if (page === '/user/profile') {
       return (
-        <section className="container-fluid px-3 px-lg-4 section-block">
-          <div className="hero-card">
-            <div className="hero-copy">
-              <p className="eyebrow">USER</p>
-              <h1>Trang người dùng</h1>
-              
-              <div className="hero-actions">
-                <button type="button" className="btn btn-primary btn-hero" onClick={() => handleNavigatePage('/')}>
-                  Về trang chủ
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <UserProfilePage
+          onFlash={setFlashMessage}
+          onBackHome={() => handleNavigatePage('/')}
+        />
       )
     }
 
