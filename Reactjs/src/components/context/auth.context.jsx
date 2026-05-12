@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { readStoredUser, writeStoredUser } from '../../util/api.js'
 import { loginWithCredentials, logoutSession } from '../../services/auth.api.js'
 
@@ -8,12 +8,45 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readStoredUser())
   const [isBootstrapping] = useState(false)
+  const clearLegacyAccessToken = () => {
+    window.localStorage.removeItem('accessToken')
+  }
+
+  const applyUser = (sessionUser) => {
+    setUser(sessionUser)
+    writeStoredUser(sessionUser)
+  }
+
+  const syncUser = (sessionUser) => {
+    applyUser(sessionUser)
+  }
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setUser(null)
+      writeStoredUser(null)
+      clearLegacyAccessToken()
+    }
+
+    const handleSessionUpdated = (event) => {
+      if (event.detail) {
+        applyUser(event.detail)
+      }
+    }
+
+    window.addEventListener('movie-app:auth-expired', handleSessionExpired)
+    window.addEventListener('movie-app:session-updated', handleSessionUpdated)
+
+    return () => {
+      window.removeEventListener('movie-app:auth-expired', handleSessionExpired)
+      window.removeEventListener('movie-app:session-updated', handleSessionUpdated)
+    }
+  }, [])
 
   const login = async (credentials) => {
     const sessionUser = await loginWithCredentials(credentials)
 
-    setUser(sessionUser)
-    writeStoredUser(sessionUser)
+    applyUser(sessionUser)
     return sessionUser
   }
 
@@ -23,6 +56,7 @@ export function AuthProvider({ children }) {
     } finally {
       setUser(null)
       writeStoredUser(null)
+      clearLegacyAccessToken()
     }
   }
 
@@ -33,6 +67,7 @@ export function AuthProvider({ children }) {
       isBootstrapping,
       login,
       logout,
+      syncUser,
     }),
     [user, isBootstrapping],
   )

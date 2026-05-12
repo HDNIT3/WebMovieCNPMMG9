@@ -1,4 +1,4 @@
-import { request, requestJson, requestWithRefresh } from './api.client.js' // import request hoặc requestJson ra sài chung
+import { request, requestJson } from './api.client.js'
 
 export async function refreshAuthSession() {
   return requestJson('/auth/refresh', { method: 'POST' })
@@ -13,8 +13,4 @@ export async function loginWithCredentials(credentials) {
 
 export async function logoutSession() {
   await request('/auth/logout', { method: 'POST' })
-}
-
-export async function fetchWithAuthRetry(path, options = {}) {
-  return requestWithRefresh(path, options, refreshAuthSession)
 }

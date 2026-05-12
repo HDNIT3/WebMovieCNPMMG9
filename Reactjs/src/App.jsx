@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { AuthProvider, useAuth } from './components/context/auth.context.jsx'
 import Header from './components/layout/header.jsx'
@@ -8,7 +8,7 @@ import { featuredMovies } from './data/movieData_Test.js'
 
 function AppShell() {
   const { isAuthenticated, isBootstrapping } = useAuth()
-  const [page, setPage] = useState('home')
+  const [page, setPage] = useState(() => window.location.pathname || '/')
   const [searchTerm, setSearchTerm] = useState('')
   const [flash, setFlash] = useState({ message: '', variant: 'info' })
 
@@ -26,6 +26,74 @@ function AppShell() {
 
   const setFlashMessage = (message, variant = 'info') => {
     setFlash({ message, variant })
+  }
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPage(window.location.pathname || '/')
+    }
+
+    window.addEventListener('popstate', handlePopState)
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [])
+
+  const handleNavigatePage = (nextPage = '/') => {
+    const targetPage = nextPage.startsWith('/') ? nextPage : `/${nextPage}`
+
+    if (window.location.pathname !== targetPage) {
+      window.history.pushState({}, '', targetPage)
+    }
+
+    setPage(targetPage)
+  }
+
+  const handleLoginSuccess = (nextPage = '/') => {
+    handleNavigatePage(nextPage)
+  }
+
+  const renderRolePage = () => {
+    if (page === '/admin/profile') {
+      return (
+        <section className="container-fluid px-3 px-lg-4 section-block">
+          <div className="hero-card">
+            <div className="hero-copy">
+              <p className="eyebrow">ADMIN</p>
+              <h1>Trang quản trị</h1>
+              
+              <div className="hero-actions">
+                <button type="button" className="btn btn-primary btn-hero" onClick={() => handleNavigatePage('/')}>
+                  Về trang chủ
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    if (page === '/user/profile') {
+      return (
+        <section className="container-fluid px-3 px-lg-4 section-block">
+          <div className="hero-card">
+            <div className="hero-copy">
+              <p className="eyebrow">USER</p>
+              <h1>Trang người dùng</h1>
+              
+              <div className="hero-actions">
+                <button type="button" className="btn btn-primary btn-hero" onClick={() => handleNavigatePage('/')}>
+                  Về trang chủ
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    return null
   }
 
   if (isBootstrapping) {
@@ -48,12 +116,12 @@ function AppShell() {
       <Header
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
-        onLoginClick={() => setPage('login')}
-        onNavigateHome={() => setPage('home')}
+        onLoginClick={() => handleNavigatePage('/login')}
+        onNavigateHome={handleNavigatePage}
         onFlash={setFlashMessage}
       />
 
-      <main className={`app-main ${page === 'login' && !isAuthenticated ? 'app-main--login' : ''}`}>
+      <main className={`app-main ${page === '/login' && !isAuthenticated ? 'app-main--login' : ''}`}>
         {flash.message ? (
           <div className="container-fluid px-3 px-lg-4 pt-3 pt-lg-0">
             <div className={`alert alert-${flash.variant} alert-modern mb-4`} role="alert">
@@ -62,19 +130,21 @@ function AppShell() {
           </div>
         ) : null}
 
-        {page === 'login' && !isAuthenticated ? (
+        {page === '/login' && !isAuthenticated ? (
           <LoginPage
-            onBackHome={() => setPage('home')}
-            onLoginSuccess={() => setPage('home')}
+            onBackHome={() => handleNavigatePage('/')}
+            onLoginSuccess={handleLoginSuccess}
             onFlash={setFlashMessage}
           />
+        ) : page === '/admin/profile' || page === '/user/profile' ? (
+          renderRolePage()
         ) : (
           <HomePage
             isAuthenticated={isAuthenticated}
             movies={filteredMovies}
-            onLoginClick={() => setPage('login')}
+            onLoginClick={() => handleNavigatePage('/login')}
             onSearchHot={() => setSearchTerm('Horizon')}
-            onContinueWatching={() => setPage('home')}
+            onContinueWatching={() => handleNavigatePage('/')}
           />
         )}
       </main>
