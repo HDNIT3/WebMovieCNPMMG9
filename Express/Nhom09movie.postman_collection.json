@@ -1307,6 +1307,88 @@
           ]
         },
         {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/user/profile",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "user",
+                "profile"
+              ]
+            },
+            "description": "Lấy thông tin user đang đăng nhập (JWT lấy từ cookie accessToken)."
+          },
+          "response": [
+            {
+              "name": "200 - Get Profile Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:3000/user/profile",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "user",
+                    "profile"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Lấy thông tin hồ sơ thành công!\",\n  \"data\": {\n    \"id\": \"69fd8898724b6468251700a7\",\n    \"email\": \"testuser@example.com\",\n    \"username\": \"testuser01\",\n    \"role\": \"USER\",\n    \"firstName\": \"Nguyen\",\n    \"lastName\": \"Van B\",\n    \"address\": \"123 Le Loi, Q1\",\n    \"phoneNumber\": \"0912345678\"\n  }\n}"
+            },
+            {
+              "name": "401 - Unauthorized (missing token)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:3000/user/profile",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "3000",
+                  "path": [
+                    "user",
+                    "profile"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Không tìm thấy access token. Vui lòng đăng nhập lại.\",\n  \"data\": null\n}"
+            }
+          ]
+        },
+        {
           "name": "Edit Profile",
           "request": {
             "method": "PUT",

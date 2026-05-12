@@ -2,6 +2,15 @@ const User = require('../models/user');
 const UserResponseDto = require('../dtos/response/UserResponseDto');
 
 const UserService = {
+    getProfile: async (userId) => {
+        const user = await User.findById(userId).select('-password');
+        if (!user) {
+            const err = new Error('Người dùng không tồn tại.');
+            err.statusCode = 404;
+            throw err;
+        }
+        return UserResponseDto.fromUser(user);
+    },
     updateProfile: async (userId, dto) => {
         const user = await User.findById(userId);
         if (!user) {
