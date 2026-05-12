@@ -5,7 +5,7 @@ function InputIcon({ children }) {
   return <span className="field-icon">{children}</span>
 }
 
-export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegisterClick }) {
+export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegisterClick, onForgotPassword }) {
   const { login } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -113,7 +113,7 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegis
             </label>
 
             <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-              <button type="button" className="link-button" onClick={() => onFlash('Luồng quên mật khẩu sẽ do nhóm khác xử lý.', 'info')}>
+              <button type="button" className="link-button" onClick={onForgotPassword}>
                 Quên mật khẩu?
               </button>
               <button type="button" className="link-button" onClick={onBackHome}>
