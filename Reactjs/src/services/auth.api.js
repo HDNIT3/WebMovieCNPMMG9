@@ -75,6 +75,10 @@ export async function refreshAuthSession() {
   return requestJson('/auth/refresh', { method: 'POST' })
 }
 
+export async function bootstrapAuthSession() {
+  return requestJson('/auth/session', { method: 'GET' })
+}
+
 export async function loginWithCredentials(credentials) {
   return requestJson('/auth/login', {
     method: 'POST',
