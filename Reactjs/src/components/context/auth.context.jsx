@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { readStoredUser, writeStoredUser } from '../../util/api.js'
-import { loginWithCredentials, logoutSession } from '../../services/auth.api.js'
+import { bootstrapAuthSession, loginWithCredentials, logoutSession } from '../../services/auth.api.js'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readStoredUser())
-  const [isBootstrapping] = useState(false)
+  const [isBootstrapping, setIsBootstrapping] = useState(true)
   const clearLegacyAccessToken = () => {
     window.localStorage.removeItem('accessToken')
   }
@@ -21,6 +21,34 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
+    let alive = true
+
+    const bootstrapSession = async () => {
+      const storedUser = readStoredUser()
+      if (storedUser) {
+        setUser(storedUser)
+      }
+
+      try {
+        const sessionUser = await bootstrapAuthSession()
+        if (!alive) return
+
+        applyUser(sessionUser)
+      } catch {
+        if (!alive) return
+
+        setUser(null)
+        writeStoredUser(null)
+        clearLegacyAccessToken()
+      } finally {
+        if (alive) {
+          setIsBootstrapping(false)
+        }
+      }
+    }
+
+    bootstrapSession()
+
     const handleSessionExpired = () => {
       setUser(null)
       writeStoredUser(null)
@@ -37,6 +65,7 @@ export function AuthProvider({ children }) {
     window.addEventListener('movie-app:session-updated', handleSessionUpdated)
 
     return () => {
+      alive = false
       window.removeEventListener('movie-app:auth-expired', handleSessionExpired)
       window.removeEventListener('movie-app:session-updated', handleSessionUpdated)
     }

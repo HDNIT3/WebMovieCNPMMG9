@@ -12,9 +12,20 @@ import ForgotPasswordPage from './pages/forgot-password.jsx'
 import ResetPasswordPage from './pages/reset-password.jsx'
 import { featuredMovies } from './data/movieData_Test.js'
 import UserProfilePage from './pages/userProfile.jsx'
+
+function getCurrentPage() {
+  const rawHash = window.location.hash.replace(/^#/, '')
+
+  if (rawHash) {
+    return rawHash.startsWith('/') ? rawHash : `/${rawHash}`
+  }
+
+  return window.location.pathname || '/'
+}
+
 function AppShell() {
   const { isAuthenticated, isBootstrapping } = useAuth()
-  const [page, setPage] = useState(() => window.location.pathname || '/')
+  const [page, setPage] = useState(() => getCurrentPage())
   const [searchTerm, setSearchTerm] = useState('')
   const [flash, setFlash] = useState({ message: '', variant: 'info' })
   const authPages = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password']
@@ -43,28 +54,30 @@ function AppShell() {
   }
 
   useEffect(() => {
-    const handlePopState = () => {
-      setPage(window.location.pathname || '/')
+    const handleRouteChange = () => {
+      setPage(getCurrentPage())
     }
 
-    window.addEventListener('popstate', handlePopState)
+    window.addEventListener('hashchange', handleRouteChange)
+    window.addEventListener('popstate', handleRouteChange)
+
+    handleRouteChange()
 
     return () => {
-      window.removeEventListener('popstate', handlePopState)
+      window.removeEventListener('hashchange', handleRouteChange)
+      window.removeEventListener('popstate', handleRouteChange)
     }
   }, [])
 
   const handleNavigatePage = (nextPage = '/') => {
     const targetPage = nextPage.startsWith('/') ? nextPage : `/${nextPage}`
-    const targetUrl = new URL(targetPage, window.location.origin)
-    const nextPath = targetUrl.pathname
-    const nextHref = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`
+    const nextHash = `#${targetPage}`
 
-    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextHref) {
-      window.history.pushState({}, '', nextHref)
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash
     }
 
-    setPage(nextPath)
+    setPage(targetPage)
   }
 
   const handleLoginSuccess = (nextPage = '/') => {
