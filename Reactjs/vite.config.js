@@ -16,7 +16,9 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/auth': proxyTarget,
-        '/user': proxyTarget
+        '/user': proxyTarget,
+        '/movies': proxyTarget,
+        '/genres': proxyTarget
       }
     }
   }

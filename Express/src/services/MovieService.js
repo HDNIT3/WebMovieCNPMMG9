@@ -1,0 +1,228 @@
+const mongoose = require('mongoose');
+const Movie = require('../models/movie');
+const Genre = require('../models/genre');
+
+const VALID_STATUSES = ['COMING_SOON', 'SHOWING', 'STOPPED'];
+const SORT_FIELDS = new Set(['createdAt', 'releaseDate', 'title', 'durationMinutes']);
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const parseBoolean = (value) => {
+    if (typeof value === 'boolean') {
+        return value;
+    }
+
+    if (typeof value === 'string') {
+        return ['true', '1', 'yes', 'on'].includes(value.trim().toLowerCase());
+    }
+
+    if (typeof value === 'number') {
+        return value === 1;
+    }
+
+    return false;
+};
+
+const normalizeGenres = (genres = []) => {
+    if (!Array.isArray(genres)) {
+        return [];
+    }
+
+    return [...new Set(genres.map((genreId) => `${genreId}`.trim()).filter(Boolean))];
+};
+
+const MovieService = {
+    ensureGenreIdsExist: async (genreIds = []) => {
+        const normalizedIds = normalizeGenres(genreIds);
+
+        if (!normalizedIds.length) {
+            return [];
+        }
+
+        const existingGenres = await Genre.find({ _id: { $in: normalizedIds } }).select('_id').lean();
+        if (existingGenres.length !== normalizedIds.length) {
+            const error = new Error('Một hoặc nhiều thể loại không tồn tại.');
+            error.statusCode = 400;
+            throw error;
+        }
+
+        return normalizedIds;
+    },
+
+    buildFilter: (query = {}) => {
+        const filter = {};
+
+        if (query.q) {
+            const keyword = escapeRegex(`${query.q}`.trim());
+            if (keyword) {
+                filter.$or = [
+                    { title: { $regex: keyword, $options: 'i' } },
+                    { description: { $regex: keyword, $options: 'i' } },
+                    { director: { $regex: keyword, $options: 'i' } },
+                    { cast: { $regex: keyword, $options: 'i' } },
+                ];
+            }
+        }
+
+        if (query.status) {
+            const status = `${query.status}`.trim().toUpperCase();
+            if (status === 'HOT') {
+                filter.isHot = true;
+            } else if (VALID_STATUSES.includes(status)) {
+                filter.status = status;
+            } else {
+                const error = new Error('Trạng thái lọc không hợp lệ.');
+                error.statusCode = 400;
+                throw error;
+            }
+        }
+
+        if (typeof query.isHot !== 'undefined') {
+            if (parseBoolean(query.isHot)) {
+                filter.isHot = true;
+            }
+        }
+
+        if (query.genreId) {
+            if (!mongoose.Types.ObjectId.isValid(query.genreId)) {
+                const error = new Error('ID thể loại không hợp lệ.');
+                error.statusCode = 400;
+                throw error;
+            }
+
+            filter.genres = query.genreId;
+        }
+
+        if (query.ageRating) {
+            filter.ageRating = `${query.ageRating}`.trim();
+        }
+
+        if (query.releaseYear) {
+            const year = Number(query.releaseYear);
+            if (Number.isNaN(year) || year < 1900) {
+                const error = new Error('Năm khởi chiếu không hợp lệ.');
+                error.statusCode = 400;
+                throw error;
+            }
+
+            filter.releaseDate = {
+                $gte: new Date(`${year}-01-01T00:00:00.000Z`),
+                $lt: new Date(`${year + 1}-01-01T00:00:00.000Z`),
+            };
+        }
+
+        return filter;
+    },
+
+    getMovies: async (query = {}) => {
+        const filter = MovieService.buildFilter(query);
+        const sortField = SORT_FIELDS.has(`${query.sortBy}`) ? `${query.sortBy}` : 'releaseDate';
+        const sortOrder = `${query.sortOrder}`.toLowerCase() === 'asc' ? 1 : -1;
+        const page = Math.max(Number.parseInt(query.page, 10) || 1, 1);
+        const limit = Math.min(Math.max(Number.parseInt(query.limit, 10) || 24, 1), 100);
+        const skip = (page - 1) * limit;
+
+        const [items, total] = await Promise.all([
+            Movie.find(filter)
+                .sort({ [sortField]: sortOrder, createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .populate('genres', '_id name')
+                .lean(),
+            Movie.countDocuments(filter),
+        ]);
+
+        return {
+            items,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.max(Math.ceil(total / limit), 1),
+            },
+        };
+    },
+
+    getMovieById: async (movieId) => {
+        if (!mongoose.Types.ObjectId.isValid(movieId)) {
+            const error = new Error('ID phim không hợp lệ.');
+            error.statusCode = 400;
+            throw error;
+        }
+
+        const movie = await Movie.findById(movieId).populate('genres', '_id name');
+        if (!movie) {
+            const error = new Error('Không tìm thấy phim.');
+            error.statusCode = 404;
+            throw error;
+        }
+
+        return movie;
+    },
+
+    createMovie: async (dto) => {
+        const duplicate = await Movie.findOne({ title: dto.title });
+        if (duplicate) {
+            const error = new Error('Tên phim đã tồn tại.');
+            error.statusCode = 409;
+            throw error;
+        }
+
+        const genres = await MovieService.ensureGenreIdsExist(dto.genres);
+
+        const createdMovie = await Movie.create({
+            title: dto.title,
+            description: dto.description || undefined,
+            director: dto.director || undefined,
+            cast: dto.cast || undefined,
+            durationMinutes: dto.durationMinutes,
+            releaseDate: dto.releaseDate && !Number.isNaN(dto.releaseDate.getTime()) ? dto.releaseDate : undefined,
+            posterUrl: dto.posterUrl || undefined,
+            trailerUrl: dto.trailerUrl || undefined,
+            ageRating: dto.ageRating,
+            status: dto.status,
+            isHot: dto.isHot,
+            genres,
+        });
+
+        return MovieService.getMovieById(createdMovie._id);
+    },
+
+    updateMovie: async (movieId, dto) => {
+        const movie = await MovieService.getMovieById(movieId);
+
+        if (typeof dto.title !== 'undefined' && dto.title !== movie.title) {
+            const duplicate = await Movie.findOne({ title: dto.title, _id: { $ne: movie._id } });
+            if (duplicate) {
+                const error = new Error('Tên phim đã tồn tại.');
+                error.statusCode = 409;
+                throw error;
+            }
+
+            movie.title = dto.title;
+        }
+
+        if (typeof dto.description !== 'undefined') movie.description = dto.description || undefined;
+        if (typeof dto.director !== 'undefined') movie.director = dto.director || undefined;
+        if (typeof dto.cast !== 'undefined') movie.cast = dto.cast || undefined;
+        if (typeof dto.durationMinutes !== 'undefined') movie.durationMinutes = dto.durationMinutes;
+        if (typeof dto.releaseDate !== 'undefined') movie.releaseDate = dto.releaseDate && !Number.isNaN(dto.releaseDate.getTime()) ? dto.releaseDate : undefined;
+        if (typeof dto.posterUrl !== 'undefined') movie.posterUrl = dto.posterUrl || undefined;
+        if (typeof dto.trailerUrl !== 'undefined') movie.trailerUrl = dto.trailerUrl || undefined;
+        if (typeof dto.ageRating !== 'undefined') movie.ageRating = dto.ageRating;
+        if (typeof dto.status !== 'undefined') movie.status = dto.status;
+        if (typeof dto.isHot !== 'undefined') movie.isHot = dto.isHot;
+        if (typeof dto.genres !== 'undefined') movie.genres = await MovieService.ensureGenreIdsExist(dto.genres);
+
+        await movie.save();
+        return MovieService.getMovieById(movie._id);
+    },
+
+    deleteMovie: async (movieId) => {
+        const movie = await MovieService.getMovieById(movieId);
+        await Movie.deleteOne({ _id: movie._id });
+        return movie;
+    },
+};
+
+module.exports = MovieService;

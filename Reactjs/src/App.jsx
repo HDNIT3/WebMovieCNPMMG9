@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Provider } from 'react-redux'
 import './App.css'
 import store from './store/store.js'
 import { AuthProvider, useAuth } from './components/context/auth.context.jsx'
 import Header from './components/layout/header.jsx'
+import Footer from './components/layout/footer.jsx'
 import HomePage from './pages/home.jsx'
+import MoviePage from './pages/movie.jsx'
+import MovieDetailPage from './pages/movie-detail.jsx'
+import PromotionsPage from './pages/promotions.jsx'
+import ServicesPage from './pages/services.jsx'
 import LoginPage from './pages/login.jsx'
 import RegisterPage from './pages/register.jsx'
 import VerifyOtpPage from './pages/verify-otp.jsx'
 import ForgotPasswordPage from './pages/forgot-password.jsx'
 import ResetPasswordPage from './pages/reset-password.jsx'
-import { featuredMovies } from './data/movieData_Test.js'
 import UserProfilePage from './pages/userProfile.jsx'
 
 function getCurrentPage() {
@@ -29,18 +33,6 @@ function AppShell() {
   const [searchTerm, setSearchTerm] = useState('')
   const [flash, setFlash] = useState({ message: '', variant: 'info' })
   const authPages = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password']
-
-  const filteredMovies = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase()
-
-    if (!normalizedSearch) {
-      return featuredMovies
-    }
-
-    return featuredMovies.filter((movie) => {
-      return `${movie.title} ${movie.genre}`.toLowerCase().includes(normalizedSearch)
-    })
-  }, [searchTerm])
 
   const flashTimerRef = useRef(null)
 
@@ -115,6 +107,9 @@ function AppShell() {
     return null
   }
 
+  const headerPath = page.startsWith('/movie/') ? '/movies' : page
+  const movieDetailId = page.startsWith('/movie/') ? page.replace('/movie/', '') : ''
+
   if (isBootstrapping) {
     return (
       <div className="app-shell app-shell--loading">
@@ -138,7 +133,9 @@ function AppShell() {
         onLoginClick={() => handleNavigatePage('/login')}
         onRegisterClick={() => handleNavigatePage('/register')}
         onNavigateHome={handleNavigatePage}
+        onNavigatePage={handleNavigatePage}
         onFlash={setFlashMessage}
+        activePage={headerPath}
       />
 
       <main className={`app-main ${authPages.includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
@@ -187,16 +184,27 @@ function AppShell() {
           />
         ) : page === '/admin/profile' || page === '/user/profile' ? (
           renderRolePage()
+        ) : page === '/movies' ? (
+          <MoviePage searchTerm={searchTerm} onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)} />
+        ) : page === '/promotions' ? (
+          <PromotionsPage />
+        ) : page === '/services' ? (
+          <ServicesPage />
+        ) : page.startsWith('/movie/') ? (
+          <MovieDetailPage
+            movieId={movieDetailId}
+            onBackMovies={() => handleNavigatePage('/movies')}
+            onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)}
+          />
         ) : (
           <HomePage
-            isAuthenticated={isAuthenticated}
-            movies={filteredMovies}
-            onLoginClick={() => handleNavigatePage('/login')}
-            onSearchHot={() => setSearchTerm('Horizon')}
-            onContinueWatching={() => handleNavigatePage('/')}
+            searchTerm={searchTerm}
+            onOpenMovies={() => handleNavigatePage('/movies')}
+            onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)}
           />
         )}
       </main>
+      <Footer />
     </div>
   )
 }
