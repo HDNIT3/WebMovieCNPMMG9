@@ -18,6 +18,16 @@ const REQUIRED_INDEXES = [
         field: { phoneNumber: 1 },
         options: { unique: true, sparse: true, name: 'phoneNumber_1' },
     },
+    {
+        collection: 'genres',
+        field: { name: 1 },
+        options: { unique: true, name: 'name_1' },
+    },
+    {
+        collection: 'movies',
+        field: { title: 1 },
+        options: { unique: true, name: 'title_1' },
+    },
 ];
 
 const syncRequiredIndexes = async () => {

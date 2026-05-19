@@ -12,24 +12,46 @@ function Avatar({ name, avatarUrl }) {
   return <span className="avatar-circle">{avatarUrl ? <img src={avatarUrl} alt={name} /> : initials}</span>
 }
 
-export default function Header({ searchTerm, onSearchChange, onLoginClick, onRegisterClick, onNavigateHome, onFlash }) {
+export default function Header({ searchTerm, onSearchChange, onLoginClick, onRegisterClick, onNavigateHome, onNavigatePage, onFlash, activePage }) {
   const { isAuthenticated, user, logout } = useAuth()
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileName = user?.username || user?.email || 'Người xem'
   const profilePage = user?.role === 'ADMIN' ? '/admin/profile' : '/user/profile'
+  const tabs = [
+    { label: 'Home', path: '/' },
+    { label: 'Movies', path: '/movies' },
+    { label: 'Promotions', path: '/promotions' },
+    { label: 'Services', path: '/services' },
+  ]
+
+  const activeTab = activePage || window.location.hash.replace(/^#/, '') || '/'
+  const headerActiveTab = activeTab.startsWith('/movie/') ? '/movies' : activeTab
 
   return (
     <header className="app-header navbar navbar-expand-lg navbar-dark fixed-top">
-      <div className="container-fluid px-3 px-lg-4 py-2 gap-3">
+      <div className="container-fluid px-3 px-lg-4 py-2 gap-3 header-inner">
         <button className="brand-mark btn btn-link p-0 text-decoration-none" type="button" onClick={onNavigateHome}>
-          <span className="brand-logo">MG</span>
+          <span className="brand-logo">CH</span>
           <span className="brand-text">
-            <strong>MovieGate</strong>
-            <small>Xem phim trực tuyến</small>
+            <strong>CinemaHCMUTE</strong>
+            <small>Trải nghiệm điện ảnh đỉnh cao</small>
           </span>
         </button>
 
-        <div className="header-search flex-grow-1 order-3 order-lg-2">
+        <nav className="header-tabs order-3 order-lg-2">
+          {tabs.map((tab) => (
+            <button
+              key={tab.path}
+              type="button"
+              className={`header-tab ${headerActiveTab === tab.path ? 'header-tab--active' : ''}`}
+              onClick={() => (onNavigatePage || onNavigateHome)(tab.path)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="header-search flex-grow-1 order-2 order-lg-3">
           <div className="search-box">
             <span className="search-icon">⌕</span>
             <input
@@ -42,7 +64,7 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
           </div>
         </div>
 
-        <div className="header-actions order-2 order-lg-3">
+        <div className="header-actions order-4 order-lg-4">
           {isAuthenticated ? (
             <div className="profile-menu">
               <button
