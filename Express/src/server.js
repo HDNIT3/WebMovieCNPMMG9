@@ -4,7 +4,7 @@ const cors = require('cors');
 const configViewEngine = require('./config/viewEngine');
 const initWebRoute = require('./route/AppRouter');
 const connectDB = require('./config/configdb');
-import cookieParser from 'cookie-parser';
+const cookieParser = require('cookie-parser');
 
 require('./config/redis');
 

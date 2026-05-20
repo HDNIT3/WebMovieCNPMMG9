@@ -43,6 +43,21 @@ function buildMovieQuery({ title, q, status, isHot, genreId, ageRating, releaseY
   return queryString ? `?${queryString}` : ''
 }
 
+function buildQuery(params = {}) {
+  const searchParams = new URLSearchParams()
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === null || typeof value === 'undefined' || value === '') {
+      return
+    }
+
+    searchParams.set(key, value)
+  })
+
+  const queryString = searchParams.toString()
+  return queryString ? `?${queryString}` : ''
+}
+
 export function getMovies(params = {}) {
   return requestJson(`/movies${buildMovieQuery(params)}`, { method: 'GET' })
 }
@@ -89,4 +104,32 @@ export function updateGenre(genreId, payload) {
 
 export function deleteGenre(genreId) {
   return requestJson(`/genres/${genreId}`, { method: 'DELETE' })
+}
+
+// ─── Showtimes ────────────────────────────────────────────────────────────────
+
+export function getShowtimes(params = {}) {
+  return requestJson(`/showtimes${buildQuery(params)}`, { method: 'GET' })
+}
+
+export function getCinemasForMovie(movieId) {
+  return requestJson(`/showtimes/movie/${movieId}/cinemas`, { method: 'GET' })
+}
+
+export function createShowtime(payload) {
+  return requestJson('/showtimes', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateShowtime(id, payload) {
+  return requestJson(`/showtimes/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteShowtime(id) {
+  return requestJson(`/showtimes/${id}`, { method: 'DELETE' })
 }
