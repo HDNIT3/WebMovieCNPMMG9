@@ -1,22 +1,50 @@
 import { requestJson } from './api.client.js'
 
-function buildQuery(params = {}) {
+function buildMovieQuery({ title, q, status, isHot, genreId, ageRating, releaseYear, page, limit } = {}) {
   const searchParams = new URLSearchParams()
 
-  Object.entries(params).forEach(([key, value]) => {
-    if (value === null || typeof value === 'undefined' || value === '') {
-      return
-    }
+  if (title) {
+    searchParams.set('title', title.trim())
+  }
 
-    searchParams.set(key, value)
-  })
+  if (q) {
+    searchParams.set('q', q.trim())
+  }
+
+  if (status) {
+    searchParams.set('status', status)
+  }
+
+  if (typeof isHot !== 'undefined') {
+    searchParams.set('isHot', isHot ? 'true' : 'false')
+  }
+
+  if (typeof page !== 'undefined') {
+    searchParams.set('page', `${page}`)
+  }
+
+  if (typeof limit !== 'undefined') {
+    searchParams.set('limit', `${limit}`)
+  }
+
+  if (genreId) {
+    searchParams.set('genreId', genreId)
+  }
+
+  if (ageRating) {
+    searchParams.set('ageRating', ageRating)
+  }
+
+  if (typeof releaseYear !== 'undefined') {
+    searchParams.set('releaseYear', `${releaseYear}`)
+  }
 
   const queryString = searchParams.toString()
   return queryString ? `?${queryString}` : ''
 }
 
 export function getMovies(params = {}) {
-  return requestJson(`/movies${buildQuery(params)}`, { method: 'GET' })
+  return requestJson(`/movies${buildMovieQuery(params)}`, { method: 'GET' })
 }
 
 export function getMovieById(movieId) {

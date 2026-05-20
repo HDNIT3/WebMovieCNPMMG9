@@ -3,37 +3,10 @@ const Movie = require('../models/movie');
 const Genre = require('../models/genre');
 
 const VALID_STATUSES = ['COMING_SOON', 'SHOWING', 'STOPPED'];
-const SORT_FIELDS = new Set(['createdAt', 'releaseDate', 'title', 'durationMinutes']);
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const parseBoolean = (value) => {
-    if (typeof value === 'boolean') {
-        return value;
-    }
-
-    if (typeof value === 'string') {
-        return ['true', '1', 'yes', 'on'].includes(value.trim().toLowerCase());
-    }
-
-    if (typeof value === 'number') {
-        return value === 1;
-    }
-
-    return false;
-};
-
-const normalizeGenres = (genres = []) => {
-    if (!Array.isArray(genres)) {
-        return [];
-    }
-
-    return [...new Set(genres.map((genreId) => `${genreId}`.trim()).filter(Boolean))];
-};
 
 const MovieService = {
     ensureGenreIdsExist: async (genreIds = []) => {
-        const normalizedIds = normalizeGenres(genreIds);
+        const normalizedIds = Array.from(new Set((Array.isArray(genreIds) ? genreIds : []).map((genreId) => `${genreId}`.trim()).filter(Boolean)));
 
         if (!normalizedIds.length) {
             return [];
@@ -52,8 +25,15 @@ const MovieService = {
     buildFilter: (query = {}) => {
         const filter = {};
 
+        if (query.title) {
+            const keyword = `${query.title}`.trim();
+            if (keyword) {
+                filter.title = { $regex: keyword, $options: 'i' };
+            }
+        }
+
         if (query.q) {
-            const keyword = escapeRegex(`${query.q}`.trim());
+            const keyword = `${query.q}`.trim();
             if (keyword) {
                 filter.$or = [
                     { title: { $regex: keyword, $options: 'i' } },
@@ -71,16 +51,14 @@ const MovieService = {
             } else if (VALID_STATUSES.includes(status)) {
                 filter.status = status;
             } else {
-                const error = new Error('Trạng thái lọc không hợp lệ.');
+                const error = new Error('Trạng thái phim không hợp lệ.');
                 error.statusCode = 400;
                 throw error;
             }
         }
 
         if (typeof query.isHot !== 'undefined') {
-            if (parseBoolean(query.isHot)) {
-                filter.isHot = true;
-            }
+            filter.isHot = query.isHot === true || query.isHot === 'true' || query.isHot === 1 || query.isHot === '1';
         }
 
         if (query.genreId) {
@@ -90,7 +68,7 @@ const MovieService = {
                 throw error;
             }
 
-            filter.genres = query.genreId;
+            filter.genres = { $in: [new mongoose.Types.ObjectId(query.genreId)] };
         }
 
         if (query.ageRating) {
@@ -116,15 +94,14 @@ const MovieService = {
 
     getMovies: async (query = {}) => {
         const filter = MovieService.buildFilter(query);
-        const sortField = SORT_FIELDS.has(`${query.sortBy}`) ? `${query.sortBy}` : 'releaseDate';
-        const sortOrder = `${query.sortOrder}`.toLowerCase() === 'asc' ? 1 : -1;
         const page = Math.max(Number.parseInt(query.page, 10) || 1, 1);
-        const limit = Math.min(Math.max(Number.parseInt(query.limit, 10) || 24, 1), 100);
+        const sizeParam = typeof query.limit !== 'undefined' ? query.limit : query.size;
+        const limit = Math.min(Math.max(Number.parseInt(sizeParam, 10) || 10, 1), 100);
         const skip = (page - 1) * limit;
 
         const [items, total] = await Promise.all([
             Movie.find(filter)
-                .sort({ [sortField]: sortOrder, createdAt: -1 })
+                .sort({ releaseDate: -1, createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
                 .populate('genres', '_id name')
@@ -133,13 +110,9 @@ const MovieService = {
         ]);
 
         return {
-            items,
-            pagination: {
-                page,
-                limit,
-                total,
-                totalPages: Math.max(Math.ceil(total / limit), 1),
-            },
+            currentPage: page,
+            currentItem: items,
+            totalPage: Math.max(Math.ceil(total / limit), 1),
         };
     },
 

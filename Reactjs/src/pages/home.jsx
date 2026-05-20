@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 
 const HOME_SLIDES = [
@@ -96,7 +96,15 @@ function MovieRail({ title, movies, onOpenMovie }) {
 }
 
 export default function HomePage({ searchTerm = '', onOpenMovies, onOpenMovie }) {
-  const { movies, isLoading } = useMovieCatalog()
+  const commonParams = {
+    title: searchTerm.trim() || undefined,
+    page: 1,
+    limit: 10,
+  }
+
+  const hotCatalog = useMovieCatalog({ ...commonParams, isHot: true }, { loadGenres: false })
+  const showingCatalog = useMovieCatalog({ ...commonParams, status: 'SHOWING' }, { loadGenres: false })
+  const comingSoonCatalog = useMovieCatalog({ ...commonParams, status: 'COMING_SOON' }, { loadGenres: false })
   const [activeSlide, setActiveSlide] = useState(0)
 
   useEffect(() => {
@@ -107,21 +115,11 @@ export default function HomePage({ searchTerm = '', onOpenMovies, onOpenMovie })
     return () => window.clearInterval(timer)
   }, [])
 
-  const sourceMovies = movies
-  const normalizedSearch = searchTerm.trim().toLowerCase()
-
-  const filteredMovies = useMemo(() => {
-    if (!normalizedSearch) return sourceMovies
-
-    return sourceMovies.filter((movie) => {
-      return `${movie.title} ${movie.description || ''} ${getGenresText(movie)}`.toLowerCase().includes(normalizedSearch)
-    })
-  }, [normalizedSearch, sourceMovies])
-
-  const hotMovies = filteredMovies.filter((movie) => movie.isHot).slice(0, 8)
-  const showingMovies = filteredMovies.filter((movie) => movie.status === 'SHOWING').slice(0, 8)
-  const comingSoonMovies = filteredMovies.filter((movie) => movie.status === 'COMING_SOON').slice(0, 8)
+  const hotMovies = hotCatalog.movies
+  const showingMovies = showingCatalog.movies
+  const comingSoonMovies = comingSoonCatalog.movies
   const slide = HOME_SLIDES[activeSlide]
+  const isLoading = hotCatalog.isLoading || showingCatalog.isLoading || comingSoonCatalog.isLoading
 
   return (
     <section className="home-page container-fluid px-3 px-lg-4">
