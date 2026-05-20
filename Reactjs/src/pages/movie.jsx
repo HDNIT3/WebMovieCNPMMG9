@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 
 const STATUS_FILTERS = [
@@ -6,12 +6,6 @@ const STATUS_FILTERS = [
   { value: 'SHOWING', label: 'Đang chiếu' },
   { value: 'COMING_SOON', label: 'Sắp chiếu' },
   { value: 'HOT', label: 'Hot' },
-]
-
-const SORT_OPTIONS = [
-  { value: 'releaseDate', label: 'Khởi chiếu mới nhất' },
-  { value: 'title', label: 'Tên A-Z' },
-  { value: 'durationMinutes', label: 'Thời lượng' },
 ]
 
 function movieId(movie) {
@@ -40,25 +34,62 @@ function StatusBadge({ status, isHot }) {
   return <span className="movie-pill movie-pill--stopped">Ngừng chiếu</span>
 }
 
+function buildPaginationItems(currentPage, totalPage, maxButtons = 5) {
+  if (totalPage <= maxButtons) {
+    return Array.from({ length: totalPage }, (_, index) => index + 1)
+  }
+
+  const halfWindow = Math.floor(maxButtons / 2)
+  let startPage = currentPage - halfWindow
+  let endPage = currentPage + halfWindow
+
+  if (startPage < 1) {
+    startPage = 1
+    endPage = maxButtons
+  }
+
+  if (endPage > totalPage) {
+    endPage = totalPage
+    startPage = totalPage - maxButtons + 1
+  }
+
+  return Array.from({ length: endPage - startPage + 1 }, (_, index) => startPage + index)
+}
+
+function renderPaginationButtons(currentPage, totalPage, onPageChange) {
+  const pageItems = buildPaginationItems(currentPage, totalPage)
+
+  return pageItems.map((pageNumber) => (
+    <button
+      key={pageNumber}
+      type="button"
+      className={`movie-pagination__page ${pageNumber === currentPage ? 'movie-pagination__page--active' : ''}`}
+      onClick={() => onPageChange(pageNumber)}
+    >
+      {pageNumber}
+    </button>
+  ))
+}
+
 export default function MoviePage({ searchTerm = '', onOpenMovie }) {
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [genreFilter, setGenreFilter] = useState('ALL')
-  const [sortBy, setSortBy] = useState('releaseDate')
-  const queryParams = useMemo(() => {
-    const trimmedSearch = searchTerm.trim()
+  const [page, setPage] = useState(1)
 
-    return {
-      q: trimmedSearch || undefined,
-      status: statusFilter !== 'ALL' ? statusFilter : undefined,
-      genreId: genreFilter !== 'ALL' ? genreFilter : undefined,
-      sortBy,
-      sortOrder: sortBy === 'title' ? 'asc' : 'desc',
-      page: 1,
-      limit: 24,
-    }
-  }, [genreFilter, searchTerm, sortBy, statusFilter])
+  useEffect(() => {
+    setPage(1)
+  }, [genreFilter, searchTerm, statusFilter])
 
-  const { movies, genres, isLoading, errorMessage } = useMovieCatalog(queryParams)
+  const queryParams = {
+    title: searchTerm.trim() || undefined,
+    status: statusFilter !== 'ALL' && statusFilter !== 'HOT' ? statusFilter : undefined,
+    isHot: statusFilter === 'HOT' ? true : undefined,
+    genreId: genreFilter !== 'ALL' ? genreFilter : undefined,
+    page,
+    limit: 10,
+  }
+
+  const { movies, genres, pagination, isLoading, errorMessage } = useMovieCatalog(queryParams)
 
   return (
     <section className="movie-page container-fluid px-3 px-lg-4">
@@ -84,17 +115,6 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
               {genres.map((genre) => (
                 <option key={movieId(genre)} value={movieId(genre)}>
                   {genre.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="movie-select">
-            <span>Sắp xếp</span>
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
                 </option>
               ))}
             </select>
@@ -137,6 +157,34 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                 </article>
               ))}
         </div>
+
+        {!isLoading && movies.length > 0 ? (
+          <div className="movie-pagination">
+            <button
+              type="button"
+              className="btn btn-outline-light btn-hero-secondary"
+              onClick={() => setPage((current) => Math.max(current - 1, 1))}
+              disabled={pagination.currentPage <= 1}
+              aria-label="Trang trước"
+            >
+              ‹
+            </button>
+
+            <div className="movie-pagination__pages">
+              {renderPaginationButtons(pagination.currentPage, pagination.totalPage, setPage)}
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-outline-light btn-hero-secondary"
+              onClick={() => setPage((current) => Math.min(current + 1, pagination.totalPage))}
+              disabled={pagination.currentPage >= pagination.totalPage}
+              aria-label="Trang sau"
+            >
+              ›
+            </button>
+          </div>
+        ) : null}
       </section>
     </section>
   )

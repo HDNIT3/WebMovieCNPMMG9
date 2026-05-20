@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "09ae11ec-6b06-4d0a-a853-5ad27ca8e293",
     "name": "Nhom09movie",
-    "description": "Movie App - Group 09 | Register + OTP API Collection",
+    "description": "Movie App - Group 09 | Auth + Movie API Collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "53774014",
     "_collection_link": "https://go.postman.co/collection/53774014-09ae11ec-6b06-4d0a-a853-5ad27ca8e293?source=collection_link"
@@ -1609,6 +1609,319 @@
       "description": "Authentication endpoints: Register + OTP Verification"
     },
     {
+      "name": "Movies",
+      "item": [
+        {
+          "name": "Get Movies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/movies?page=1&limit=10",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "movies"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Lấy danh sách phim với phân trang cố định.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Status code is 200', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "});",
+                    "const json = pm.response.json();",
+                    "pm.test('Success is true', function () {",
+                    "  pm.expect(json.success).to.eql(true);",
+                    "});",
+                    "pm.test('Pagination payload exists', function () {",
+                    "  pm.expect(json.data).to.have.property('currentPage');",
+                    "  pm.expect(json.data).to.have.property('currentItem');",
+                    "  pm.expect(json.data).to.have.property('totalPage');",
+                    "  pm.expect(json.data.currentItem).to.be.an('array');",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "response": []
+          }
+        },
+        {
+          "name": "Get Movies - By Genre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/movies?page=1&limit=10&genreId={{genreId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "movies"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "genreId",
+                  "value": "{{genreId}}"
+                }
+              ]
+            },
+            "description": "Lấy danh sách phim theo thể loại để kiểm tra filter genre.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Status code is 200', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "});",
+                    "const json = pm.response.json();",
+                    "pm.test('Success is true', function () {",
+                    "  pm.expect(json.success).to.eql(true);",
+                    "});",
+                    "pm.test('Filtered movie payload exists', function () {",
+                    "  pm.expect(json.data).to.have.property('currentItem');",
+                    "  pm.expect(json.data.currentItem).to.be.an('array');",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "response": []
+          }
+        },
+        {
+          "name": "Get Movie By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/movies/{{movieId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "movies",
+                "{{movieId}}"
+              ]
+            },
+            "description": "Lấy chi tiết một phim theo id.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Status code is 200', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "});",
+                    "const json = pm.response.json();",
+                    "pm.test('Success is true', function () {",
+                    "  pm.expect(json.success).to.eql(true);",
+                    "});",
+                    "pm.test('Movie object exists', function () {",
+                    "  pm.expect(json.data).to.be.an('object');",
+                    "  pm.expect(json.data).to.have.property('title');",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "response": []
+          }
+        },
+        {
+          "name": "Create Movie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Movie {{$timestamp}}\",\n  \"description\": \"Phim test từ Postman collection.\",\n  \"director\": \"Postman Team\",\n  \"cast\": \"Actor A, Actor B\",\n  \"durationMinutes\": 120,\n  \"releaseDate\": \"2026-05-20\",\n  \"posterUrl\": \"https://example.com/poster.jpg\",\n  \"trailerUrl\": \"https://example.com/trailer.mp4\",\n  \"ageRating\": \"P\",\n  \"status\": \"SHOWING\",\n  \"isHot\": true,\n  \"genres\": [\"{{genreId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/movies",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "movies"
+              ]
+            },
+            "description": "Tạo phim mới. Yêu cầu đã đăng nhập bằng cookie accessToken và role ADMIN.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Status code is 201', function () {",
+                    "  pm.response.to.have.status(201);",
+                    "});",
+                    "const json = pm.response.json();",
+                    "pm.test('Success is true', function () {",
+                    "  pm.expect(json.success).to.eql(true);",
+                    "});",
+                    "pm.test('Created movie returned', function () {",
+                    "  pm.expect(json.data).to.be.an('object');",
+                    "  pm.expect(json.data).to.have.property('_id');",
+                    "});",
+                    "const createdMovieId = json.data && (json.data._id || json.data.id);",
+                    "if (createdMovieId) {",
+                    "  pm.collectionVariables.set('movieId', createdMovieId);",
+                    "}"
+                  ]
+                }
+              }
+            ],
+            "response": []
+          }
+        },
+        {
+          "name": "Update Movie",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Movie Updated {{$timestamp}}\",\n  \"status\": \"STOPPED\",\n  \"isHot\": false,\n  \"genres\": [\"{{genreId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3000/movies/{{movieId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "movies",
+                "{{movieId}}"
+              ]
+            },
+            "description": "Cập nhật phim theo id. Nên chạy sau request Create Movie để có movieId.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Status code is 200', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "});",
+                    "const json = pm.response.json();",
+                    "pm.test('Success is true', function () {",
+                    "  pm.expect(json.success).to.eql(true);",
+                    "});",
+                    "pm.test('Updated movie returned', function () {",
+                    "  pm.expect(json.data).to.be.an('object');",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "response": []
+          }
+        },
+        {
+          "name": "Delete Movie",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3000/movies/{{movieId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3000",
+              "path": [
+                "movies",
+                "{{movieId}}"
+              ]
+            },
+            "description": "Xóa phim theo id. Nên chạy sau request Create Movie để có movieId.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Status code is 200', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "});",
+                    "const json = pm.response.json();",
+                    "pm.test('Success is true', function () {",
+                    "  pm.expect(json.success).to.eql(true);",
+                    "});",
+                    "pm.test('Delete returns null data', function () {",
+                    "  pm.expect(json.data).to.eql(null);",
+                    "});"
+                  ]
+                }
+              }
+            ],
+            "response": []
+          }
+        }
+      ],
+      "description": "Movie endpoints: list, detail, filter by genre, create, update, delete."
+    },
+    {
       "name": "Health Check",
       "request": {
         "method": "GET",
@@ -1633,6 +1946,14 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:3000"
+    },
+    {
+      "key": "genreId",
+      "value": "6a0d19d6fc048e1f2bd71fa2"
+    },
+    {
+      "key": "movieId",
+      "value": "000000000000000000000000"
     }
   ]
 }

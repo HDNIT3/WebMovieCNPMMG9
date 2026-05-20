@@ -1183,9 +1183,6 @@
   height: 100%;
   border: 0;
 }
-  height: 100%;
-  border: 0;
-}
 
 .movie-stage__overlay {
   position: absolute;
@@ -1442,6 +1439,55 @@
 
 .movie-empty-state p {
   color: rgba(226, 232, 240, 0.72);
+}
+
+.movie-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.movie-pagination__pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.movie-pagination__page {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.84);
+  font-weight: 700;
+}
+
+.movie-pagination__page:hover:not(:disabled) {
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #facc15;
+}
+
+.movie-pagination__page--active {
+  color: #08111f;
+  background: linear-gradient(135deg, #facc15, #fb923c);
+  border-color: transparent;
+}
+
+.movie-pagination__page--last {
+  min-width: auto;
+  padding-inline: 16px;
+}
+
+.movie-pagination__ellipsis,
+.movie-pagination__status {
+  color: rgba(226, 232, 240, 0.7);
+  font-weight: 600;
 }
 
 .header-inner {
