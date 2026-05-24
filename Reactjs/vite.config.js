@@ -19,9 +19,7 @@ export default defineConfig(({ mode }) => {
         '/user': proxyTarget,
         '/movies': proxyTarget,
         '/genres': proxyTarget,
-        '/showtimes': proxyTarget,
-        '/promotions': proxyTarget,
-        '/services': proxyTarget
+        '/showtimes': proxyTarget
       }
     }
   }
