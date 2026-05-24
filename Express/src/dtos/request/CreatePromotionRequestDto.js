@@ -31,7 +31,9 @@ class CreatePromotionRequestDto {
         this.endDate = toDate(body.endDate);
         this.code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
         this.quantity = toNumber(body.quantity);
-        this.isActive = body.isActive === true || body.isActive === 'true' || body.isActive === 1 || body.isActive === '1';
+        this.isActive = typeof body.isActive === 'undefined'
+            ? undefined
+            : body.isActive === true || body.isActive === 'true' || body.isActive === 1 || body.isActive === '1';
         this.imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
     }
 

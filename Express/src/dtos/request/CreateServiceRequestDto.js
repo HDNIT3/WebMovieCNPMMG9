@@ -14,7 +14,9 @@ class CreateServiceRequestDto {
         this.unitPrice = toNumber(body.unitPrice);
         this.description = typeof body.description === 'string' ? body.description.trim() : '';
         this.category = typeof body.category === 'string' ? body.category.trim() : '';
-        this.isActive = body.isActive === true || body.isActive === 'true' || body.isActive === 1 || body.isActive === '1';
+        this.isActive = typeof body.isActive === 'undefined'
+            ? undefined
+            : body.isActive === true || body.isActive === 'true' || body.isActive === 1 || body.isActive === '1';
     }
 
     validate() {

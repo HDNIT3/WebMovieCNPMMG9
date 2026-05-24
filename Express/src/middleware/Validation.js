@@ -9,6 +9,10 @@ const CreateMovieRequestDto = require('../dtos/request/CreateMovieRequestDto');
 const UpdateMovieRequestDto = require('../dtos/request/UpdateMovieRequestDto');
 const CreateGenreRequestDto = require('../dtos/request/CreateGenreRequestDto');
 const UpdateGenreRequestDto = require('../dtos/request/UpdateGenreRequestDto');
+const CreatePromotionRequestDto = require('../dtos/request/CreatePromotionRequestDto');
+const UpdatePromotionRequestDto = require('../dtos/request/UpdatePromotionRequestDto');
+const CreateServiceRequestDto = require('../dtos/request/CreateServiceRequestDto');
+const UpdateServiceRequestDto = require('../dtos/request/UpdateServiceRequestDto');
 
 const validationError = (res, errors) => {
     return res.status(400).json({
@@ -113,5 +117,53 @@ const validateUpdateGenre = (req, res, next) => {
     next();
 };
 
-module.exports = { validateRegister, validateVerifyOtp, validateResendOtp, validateLogin, validateForgotPassword, validateResetPassword, validateEditProfile, validateCreateMovie, validateUpdateMovie, validateCreateGenre, validateUpdateGenre };
+const validateCreatePromotion = (req, res, next) => {
+    const dto = new CreatePromotionRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
+const validateUpdatePromotion = (req, res, next) => {
+    const dto = new UpdatePromotionRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
+const validateCreateService = (req, res, next) => {
+    const dto = new CreateServiceRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
+const validateUpdateService = (req, res, next) => {
+    const dto = new UpdateServiceRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
+module.exports = {
+    validateRegister,
+    validateVerifyOtp,
+    validateResendOtp,
+    validateLogin,
+    validateForgotPassword,
+    validateResetPassword,
+    validateEditProfile,
+    validateCreateMovie,
+    validateUpdateMovie,
+    validateCreateGenre,
+    validateUpdateGenre,
+    validateCreatePromotion,
+    validateUpdatePromotion,
+    validateCreateService,
+    validateUpdateService,
+};
 
