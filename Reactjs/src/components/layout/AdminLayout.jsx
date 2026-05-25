@@ -131,6 +131,9 @@ export default function AdminLayout({ activePage, onNavigate }) {
                 <div className="fw-semibold">{displayName}</div>
                 <small className="badge text-bg-primary">{user?.role || 'ADMIN'}</small>
               </div>
+              <button className="btn btn-outline-primary" onClick={() => onNavigate('/')}>
+                Xem màn hình khách
+              </button>
               <button className="btn btn-danger" onClick={handleLogout}>
                 Đăng xuất
               </button>

@@ -19,7 +19,8 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegis
     try {
       const sessionUser = await login(form)
       onFlash('Đăng nhập thành công. Chào mừng bạn quay lại!', 'success')
-      onLoginSuccess(sessionUser?.url || '/')
+      const defaultUrl = (sessionUser?.role === 'ADMIN' || sessionUser?.role === 'STAFF') ? '/admin/dashboard' : '/'
+      onLoginSuccess(sessionUser?.url || defaultUrl)
     } catch (error) {
       setErrorMessage(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.')
     } finally {
