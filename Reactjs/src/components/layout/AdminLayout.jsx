@@ -6,6 +6,7 @@ import AdminShowtimes from '../../pages/admin/AdminShowtimes.jsx'
 import AdminAuditoriums from '../../pages/admin/AdminAuditoriums.jsx'
 import AdminUsers from '../../pages/admin/AdminUsers.jsx'
 import TicketCheck from '../../pages/admin/TicketCheck.jsx'
+import UserProfilePage from '../../pages/userProfile.jsx'
 
 export default function AdminLayout({ activePage, onNavigate }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
@@ -48,6 +49,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/admin/auditoriums': return <AdminAuditoriums />
       case '/admin/showtimes': return <AdminShowtimes />
       case '/staff/check-ticket': return <TicketCheck />
+      case '/admin/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
       default: return <AdminDashboard />
     }
   }
@@ -152,6 +154,16 @@ export default function AdminLayout({ activePage, onNavigate }) {
                     </div>
                   </div>
                   <div className="border-top my-1"></div>
+                  <button
+                    type="button"
+                    className="dropdown-item-custom text-dark"
+                    onClick={() => {
+                      onNavigate('/admin/profile')
+                      setProfileMenuOpen(false)
+                    }}
+                  >
+                    Hồ sơ của tôi
+                  </button>
                   <button
                     type="button"
                     className="dropdown-item-custom text-dark"
