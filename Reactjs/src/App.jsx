@@ -129,7 +129,7 @@ function AppShell() {
   const isAdminPage = page.startsWith('/admin') || page.startsWith('/staff')
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isAdminPage ? 'app-shell--admin' : ''}`}>
       {!isAdminPage && (
         <Header
           searchTerm={searchTerm}
@@ -187,7 +187,7 @@ function AppShell() {
             onFlash={setFlashMessage}
             onResetSuccess={() => handleNavigatePage('/login')}
           />
-        ) : page === '/admin/profile' || page === '/user/profile' ? (
+        ) : page === '/user/profile' ? (
           renderRolePage()
         ) : page === '/movies' ? (
           <MoviePage searchTerm={searchTerm} onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)} />

@@ -5,6 +5,11 @@
   color: #fff;
 }
 
+.app-shell--admin {
+  padding-top: 0 !important;
+  background-color: transparent !important;
+}
+
 .app-header {
   min-height: 88px;
   background: rgba(4, 10, 20, 0.78);
