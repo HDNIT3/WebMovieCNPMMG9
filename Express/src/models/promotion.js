@@ -76,7 +76,6 @@ const promotionSchema = new mongoose.Schema(
   }
 );
 
-promotionSchema.index({ code: 1 }, { unique: true });
 promotionSchema.index({ isActive: 1, startDate: -1, endDate: -1 });
 
 module.exports = mongoose.models.Promotion || mongoose.model('Promotion', promotionSchema);

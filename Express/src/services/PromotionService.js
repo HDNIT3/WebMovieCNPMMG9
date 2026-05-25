@@ -115,7 +115,7 @@ const PromotionService = {
             throw error;
         }
 
-        const created = await Promotion.create({
+        const payload = {
             name: dto.name,
             description: dto.description || undefined,
             discountType: dto.discountType,
@@ -129,10 +129,12 @@ const PromotionService = {
             quantity: dto.quantity,
             isActive: dto.isActive,
             imageUrl: dto.imageUrl || undefined,
-        });
+        };
 
-        PromotionService.validatePromotionBusinessRules(created);
-        await created.save();
+        PromotionService.validatePromotionBusinessRules(payload);
+
+        const created = await Promotion.create(payload);
+
         return PromotionService.getPromotionById(created._id);
     },
 

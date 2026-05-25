@@ -7,7 +7,8 @@ const genreRouter = require('./GenreRouter');
 const showtimeRouter = require('./ShowtimeRouter');
 const auditoriumRouter = require('./AuditoriumRouter');
 const seatRouter = require('./SeatRouter');
-
+const promotionRouter = require('./PromotionRouter');
+const serviceRouter = require('./ServiceRouter');
 const initWebRoute = (app) => {
     router.get('/', (req, res) => {
         return res.json({ success: true, message: 'Movie App API đang hoạt động.' });
@@ -20,6 +21,10 @@ const initWebRoute = (app) => {
     app.use('/showtimes', showtimeRouter);
     app.use('/auditoriums', auditoriumRouter);
     app.use('/seats', seatRouter);
+
+    app.use('/promotions', promotionRouter);
+
+    app.use('/services', serviceRouter);
 
     app.use('/', router);
 };
