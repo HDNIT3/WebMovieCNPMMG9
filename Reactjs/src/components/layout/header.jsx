@@ -16,7 +16,8 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
   const { isAuthenticated, user, logout } = useAuth()
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileName = user?.username || user?.email || 'Người xem'
-  const profilePage = user?.role === 'ADMIN' ? '/admin/profile' : '/user/profile'
+  const isManager = user?.role === 'ADMIN' || user?.role === 'STAFF'
+  const profilePage = isManager ? '/admin/dashboard' : '/user/profile'
   const tabs = [
     { label: 'Home', path: '/' },
     { label: 'Movies', path: '/movies' },
@@ -86,7 +87,7 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
                     <Avatar name={profileName} avatarUrl={user?.avatarUrl} />
                     <div>
                       <strong>{profileName}</strong>
-                      <p>{user?.role === 'ADMIN' ? 'Quản trị viên' : 'Người xem'}</p>
+                      <p>{user?.role === 'ADMIN' ? 'Quản trị viên' : user?.role === 'STAFF' ? 'Nhân viên' : 'Người xem'}</p>
                     </div>
                   </div>
                   <button
@@ -97,7 +98,7 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
                       setProfileMenuOpen(false)
                     }}
                   >
-                    {user?.role === 'ADMIN' ? 'Trang quản trị' : 'Hồ sơ của tôi'}
+                    {isManager ? 'Trang quản trị' : 'Hồ sơ của tôi'}
                   </button>
                   <button type="button" className="dropdown-item-custom" onClick={() => onFlash('Danh sách phim đã xem sẽ được mở rộng ở module khác.', 'info')}>
                     Phim đã xem
