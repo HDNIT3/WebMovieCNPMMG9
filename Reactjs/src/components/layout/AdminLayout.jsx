@@ -9,6 +9,7 @@ import TicketCheck from '../../pages/admin/TicketCheck.jsx'
 
 export default function AdminLayout({ activePage, onNavigate }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const { user, isAdmin, isStaff, logout } = useAuth()
 
   const handleLogout = async () => {
@@ -123,20 +124,53 @@ export default function AdminLayout({ activePage, onNavigate }) {
               </div>
             </div>
 
-            <div className="d-flex align-items-center gap-3">
-              <div className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style={{ width: 38, height: 38 }}>
-                {avatarText || 'A'}
-              </div>
-              <div className="text-end d-none d-md-block">
-                <div className="fw-semibold">{displayName}</div>
-                <small className="badge text-bg-primary">{user?.role || 'ADMIN'}</small>
-              </div>
-              <button className="btn btn-outline-primary" onClick={() => onNavigate('/')}>
-                Xem màn hình khách
+            <div className="d-flex align-items-center profile-menu position-relative">
+              <button
+                type="button"
+                className="btn d-flex align-items-center gap-2 border-0 bg-transparent text-start"
+                onClick={() => setProfileMenuOpen((current) => !current)}
+              >
+                <div className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style={{ width: 38, height: 38 }}>
+                  {avatarText || 'A'}
+                </div>
+                <div className="d-none d-md-block text-dark">
+                  <div className="fw-semibold lh-1">{displayName}</div>
+                  <small className="badge text-bg-primary mt-1">{user?.role || 'ADMIN'}</small>
+                </div>
+                <span className="dropdown-caret text-secondary ms-1">▾</span>
               </button>
-              <button className="btn btn-danger" onClick={handleLogout}>
-                Đăng xuất
-              </button>
+
+              {profileMenuOpen ? (
+                <div className="profile-dropdown shadow-sm border" style={{ background: '#fff', borderRadius: '16px', right: '10px' }}>
+                  <div className="profile-summary text-dark border-bottom-0 pb-1">
+                    <div className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style={{ width: 38, height: 38 }}>
+                      {avatarText || 'A'}
+                    </div>
+                    <div>
+                      <strong>{displayName}</strong>
+                      <p className="mb-0 small text-secondary">{user?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên'}</p>
+                    </div>
+                  </div>
+                  <div className="border-top my-1"></div>
+                  <button
+                    type="button"
+                    className="dropdown-item-custom text-dark"
+                    onClick={() => {
+                      onNavigate('/')
+                      setProfileMenuOpen(false)
+                    }}
+                  >
+                    Xem màn hình khách
+                  </button>
+                  <button
+                    type="button"
+                    className="dropdown-item-custom text-danger"
+                    onClick={handleLogout}
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
         </header>
