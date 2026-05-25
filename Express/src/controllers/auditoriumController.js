@@ -72,7 +72,6 @@ const deleteAuditorium = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Auditorium not found' });
         }
         
-        // Delete associated seats
         await Seat.deleteMany({ auditorium: req.params.id });
         
         return res.status(200).json({ success: true, message: 'Auditorium and its seats deleted successfully' });

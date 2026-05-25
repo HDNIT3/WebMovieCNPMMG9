@@ -85,7 +85,6 @@ export default function RegisterPage({ onBackHome, onLoginClick, onFlash, onRegi
   return (
     <section className="auth-page container-fluid px-3 px-lg-4">
       <div className="auth-card">
-        {/* ── Cột trái: Promo ── */}
         <AuthPromo
           eyebrow="MovieGate"
           title="Tham gia thế giới điện ảnh ngay hôm nay"
@@ -94,7 +93,6 @@ export default function RegisterPage({ onBackHome, onLoginClick, onFlash, onRegi
           movies={PROMO_MOVIES}
         />
 
-        {/* ── Cột phải: Form đăng ký ── */}
         <div className="auth-panel">
           <div className="auth-panel__header">
             <p className="eyebrow">Đăng ký</p>

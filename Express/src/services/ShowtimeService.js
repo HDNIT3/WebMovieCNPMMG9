@@ -5,7 +5,6 @@ const Auditorium = require('../models/auditorium');
 const pricingStrategyContext = require('../strategies/pricing');
 
 const ShowtimeService = {
-  /* ─── helpers ─────────────────────────────── */
   _requireValidId(id, label = 'ID') {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       const err = new Error(`${label} không hợp lệ.`);
@@ -33,7 +32,6 @@ const ShowtimeService = {
     return auditorium;
   },
 
-  /* ─── build mongo filter from query params ─ */
   buildFilter: async (query = {}) => {
     const filter = {};
 
@@ -42,7 +40,6 @@ const ShowtimeService = {
       filter.movie = query.movieId;
     }
 
-    // Filter by date: ?date=2025-12-25
     if (query.date) {
       const day = new Date(query.date);
       if (Number.isNaN(day.getTime())) {
@@ -55,7 +52,6 @@ const ShowtimeService = {
       filter.startTime = { $gte: day, $lt: nextDay };
     }
 
-    // Filter only upcoming / from now
     if (query.upcoming === 'true') {
       filter.startTime = { ...(filter.startTime || {}), $gte: new Date() };
     }
@@ -63,7 +59,6 @@ const ShowtimeService = {
     return filter;
   },
 
-  /* ─── list ─────────────────────────────────── */
   getShowtimes: async (query = {}) => {
     const filter = await ShowtimeService.buildFilter(query);
     const page = Math.max(Number.parseInt(query.page, 10) || 1, 1);
@@ -92,7 +87,6 @@ const ShowtimeService = {
     };
   },
 
-  /* ─── single ─────────────────────────────── */
   getShowtimeById: async (id) => {
     ShowtimeService._requireValidId(id, 'Showtime ID');
     const showtime = await Showtime.findById(id)
@@ -107,7 +101,6 @@ const ShowtimeService = {
     return showtime;
   },
 
-  /* ─── create ─────────────────────────────── */
   createShowtime: async (dto) => {
     ShowtimeService._requireValidId(dto.movie, 'Movie ID');
     await ShowtimeService._requireMovie(dto.movie);
@@ -145,7 +138,6 @@ const ShowtimeService = {
     return ShowtimeService.getShowtimeById(created._id);
   },
 
-  /* ─── update ─────────────────────────────── */
   updateShowtime: async (id, dto) => {
     const showtime = await Showtime.findById(id);
     if (!showtime) {
@@ -178,7 +170,6 @@ const ShowtimeService = {
     return ShowtimeService.getShowtimeById(showtime._id);
   },
 
-  /* ─── delete ─────────────────────────────── */
   deleteShowtime: async (id) => {
     ShowtimeService._requireValidId(id, 'Showtime ID');
     const showtime = await Showtime.findByIdAndDelete(id).lean();

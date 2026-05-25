@@ -12,7 +12,6 @@ export default function UserProfilePage({ onFlash, onBackHome }) {
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState({ type: '', message: '' })
 
-  // --- Giữ nguyên Logic ---
   useEffect(() => {
     let alive = true
     ;(async () => {
@@ -81,7 +80,6 @@ export default function UserProfilePage({ onFlash, onBackHome }) {
     }
   }
 
-  // --- Giao diện nâng cấp ---
   if (loading) {
     return (
       <div className="container py-5 text-center">
@@ -102,7 +100,6 @@ export default function UserProfilePage({ onFlash, onBackHome }) {
         <div className="col-lg-10">
           <div className="card border-0 shadow-sm overflow-hidden">
             <div className="row g-0">
-              {/* Cột bên trái: Thông tin tổng quan */}
               <div className="col-md-4 bg-primary text-white p-4 p-lg-5 d-flex flex-column justify-content-center align-items-center text-center">
                 <div className="mb-4">
                   <div className="avatar-placeholder rounded-circle bg-white text-primary d-flex align-items-center justify-content-center mx-auto mb-3" style={{ width: '100px', height: '100px', fontSize: '2.5rem', fontWeight: 'bold' }}>
@@ -119,7 +116,6 @@ export default function UserProfilePage({ onFlash, onBackHome }) {
                 </div>
               </div>
 
-              {/* Cột bên phải: Form chỉnh sửa */}
               <div className="col-md-8 p-4 p-lg-5 bg-white">
                 <div className="d-flex justify-content-between align-items-center mb-4">
                   <h2 className="h4 mb-0 fw-bold">Thiết lập hồ sơ</h2>

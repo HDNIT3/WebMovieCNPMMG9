@@ -13,7 +13,6 @@ export function useShowtimes(movieId, filters = {}) {
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
-  // Stable key so effect only re-runs when something really changes
   const filterKey = useMemo(
     () => JSON.stringify({ movieId, ...filters }),
     [movieId, filters]
@@ -52,7 +51,10 @@ export function useShowtimes(movieId, filters = {}) {
   }, [filterKey])
 
   useEffect(() => {
-    load()
+    const runLoad = async () => {
+      await load()
+    }
+    runLoad()
   }, [load])
 
   return { showtimes, cinemas, isLoading, errorMessage, reload: load }

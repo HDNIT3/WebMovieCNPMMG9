@@ -79,7 +79,6 @@ export default function VerifyOtpPage({ onVerifySuccess, onBackRegister, onFlash
   return (
     <section className="auth-page container-fluid px-3 px-lg-4">
       <div className="auth-card">
-        {/* ── Cột trái: Promo ── */}
         <AuthPromo
           eyebrow="MovieGate"
           title="Gần xong rồi! Xác thực email của bạn"
@@ -88,7 +87,6 @@ export default function VerifyOtpPage({ onVerifySuccess, onBackRegister, onFlash
           movies={PROMO_MOVIES}
         />
 
-        {/* ── Cột phải: Form OTP ── */}
         <div className="auth-panel">
           <div className="auth-panel__header">
             <p className="eyebrow">Xác thực OTP</p>
@@ -102,7 +100,6 @@ export default function VerifyOtpPage({ onVerifySuccess, onBackRegister, onFlash
           <AlertMessage message={error} variant="danger" />
 
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
-            {/* OTP input lớn kiểu letter-spacing */}
             <label className="form-field" htmlFor="otp-input">
               <span className="field-label">Mã OTP (6 chữ số)</span>
               <div className="input-shell">

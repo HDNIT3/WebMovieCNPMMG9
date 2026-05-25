@@ -106,7 +106,6 @@ export function deleteGenre(genreId) {
   return requestJson(`/genres/${genreId}`, { method: 'DELETE' })
 }
 
-// ─── Showtimes ────────────────────────────────────────────────────────────────
 
 export function getShowtimes(params = {}) {
   return requestJson(`/showtimes${buildQuery(params)}`, { method: 'GET' })

@@ -3,8 +3,6 @@ const OffPeakPricingStrategy = require('./OffPeakPricingStrategy');
 
 class PricingStrategyContext {
   constructor() {
-    // Note: order matters. The first applicable strategy is used.
-    // Equivalent to Spring's @Order
     this.strategies = [
       new PeakHourPricingStrategy(), // Order 1
       new OffPeakPricingStrategy()   // Order 2

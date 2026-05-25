@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 import { useAuth } from '../components/context/auth.context.jsx'
 
@@ -76,9 +76,15 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
   const [genreFilter, setGenreFilter] = useState('ALL')
   const [page, setPage] = useState(1)
 
-  useEffect(() => {
+  const [prevFilters, setPrevFilters] = useState({ genreFilter, searchTerm, statusFilter })
+  if (
+    prevFilters.genreFilter !== genreFilter ||
+    prevFilters.searchTerm !== searchTerm ||
+    prevFilters.statusFilter !== statusFilter
+  ) {
+    setPrevFilters({ genreFilter, searchTerm, statusFilter })
     setPage(1)
-  }, [genreFilter, searchTerm, statusFilter])
+  }
 
   const queryParams = {
     title: searchTerm.trim() || undefined,

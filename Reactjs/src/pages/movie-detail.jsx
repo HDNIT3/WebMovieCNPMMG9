@@ -3,7 +3,6 @@ import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 import { useShowtimes } from '../hooks/useShowtimes.js'
 import { useAuth } from '../components/context/auth.context.jsx'
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
 
 function getMovieId(movie) {
   return movie?._id || movie?.id
@@ -25,19 +24,6 @@ function formatDuration(minutes) {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   return h > 0 ? `${h}h ${m > 0 ? `${m}p` : ''}`.trim() : `${m} phút`
-}
-
-function formatTime(value) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
-}
-
-function formatPrice(price) {
-  if (price == null) return ''
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
 }
 
 function formatTimeOnly(value) {
@@ -78,7 +64,6 @@ function getTrailerEmbedUrl(url) {
   return url
 }
 
-// ─── Showtime Section ─────────────────────────────────────────────────────────
 
 function ShowtimeSection({ movieId }) {
   const { isAdmin, isStaff } = useAuth()
@@ -109,12 +94,13 @@ function ShowtimeSection({ movieId }) {
     return groupedShowtimes.filter((group) => group.key === selectedDate)
   }, [groupedShowtimes, selectedDate])
 
-  // Automatically clear selectedDate if it's no longer available
-  useMemo(() => {
+  const [prevGrouped, setPrevGrouped] = useState(groupedShowtimes)
+  if (groupedShowtimes !== prevGrouped) {
+    setPrevGrouped(groupedShowtimes)
     if (selectedDate && !groupedShowtimes.some((g) => g.key === selectedDate)) {
       setSelectedDate('')
     }
-  }, [groupedShowtimes, selectedDate])
+  }
 
   const groupedByDateAndAuditorium = useMemo(() => {
     return visibleGroupedShowtimes.map(dateGroup => {
@@ -231,7 +217,6 @@ function ShowtimeSection({ movieId }) {
   )
 }
 
-// ─── Main page ─────────────────────────────────────────────────────────────────
 
 export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }) {
   const { movies } = useMovieCatalog()
@@ -264,7 +249,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
           ← Quay lại Movies
         </button>
 
-        {/* ── Hero grid: poster + info ── */}
         <div className="movie-detail__grid">
           <article className="movie-detail__poster">
             <img src={movie.posterUrl} alt={movie.title} loading="lazy" />
@@ -301,7 +285,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
               </div>
             </div>
 
-            {/* Book ticket CTA */}
             {movie.status === 'NOW_SHOWING' && (
               <div className="movie-detail__actions mt-4">
                 <button
@@ -318,7 +301,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
           </div>
         </div>
 
-        {/* ── Trailer ── */}
         <div className="movie-detail__trailer">
           <div className="movie-section__header">
             <div><h2>Trailer phim</h2></div>
@@ -342,7 +324,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
           </div>
         </div>
 
-        {/* ── Showtime section ── */}
         <div id="showtime-section" className="movie-detail__showtimes">
           <ShowtimeSection movieId={detailMovieId} />
         </div>

@@ -47,7 +47,7 @@ async function postWithMessage(path, payload) {
 
     return data
   } catch (error) {
-    throw new Error(getApiErrorMessage(error))
+    throw new Error(getApiErrorMessage(error), { cause: error })
   }
 }
 

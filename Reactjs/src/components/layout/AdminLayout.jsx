@@ -21,7 +21,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
   const displayName = user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.username || user?.email || 'Administrator'
   const avatarText = displayName.trim().charAt(0).toUpperCase()
 
-  // Menu dựa trên Role
   let adminTabs = []
   if (isAdmin) {
     adminTabs = [
@@ -30,7 +29,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/admin/movies', label: 'Quản lý Phim', icon: '🎬' },
       { to: '/admin/auditoriums', label: 'Phòng Chiếu', icon: '🏛️' },
       { to: '/admin/showtimes', label: 'Lịch Chiếu', icon: '📅' },
-      // Thêm các tab khác sau
     ]
   } else if (isStaff) {
     adminTabs = [
@@ -40,7 +38,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
     ]
   }
 
-  // Render content theo page
   const renderContent = () => {
     switch (activePage) {
       case '/admin/dashboard': return <AdminDashboard />
@@ -56,7 +53,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
 
   return (
     <div className="d-flex bg-body-tertiary text-dark" style={{ height: '100vh', overflow: 'hidden' }}>
-      {/* Sidebar */}
       <aside
         className="d-flex flex-column text-white shadow"
         style={{
@@ -107,9 +103,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
         </div>
       </aside>
 
-      {/* Main Container */}
       <div className="flex-grow-1 d-flex flex-column min-w-0" style={{ height: '100vh', overflow: 'hidden' }}>
-        {/* Header */}
         <header className="bg-white border-bottom shadow-sm px-3 px-md-4 py-3" style={{ position: 'sticky', top: 0, zIndex: 20 }}>
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div className="d-flex align-items-center gap-2">
@@ -187,7 +181,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
           </div>
         </header>
 
-        {/* Content */}
         <main className="flex-grow-1 overflow-auto p-3 p-md-4" style={{ background: 'linear-gradient(180deg, #eef2ff 0%, #f8fafc 48%, #f1f5f9 100%)', overscrollBehavior: 'contain' }}>
           {renderContent()}
         </main>

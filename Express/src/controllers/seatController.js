@@ -10,7 +10,6 @@ const generateSeatsForAuditorium = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Auditorium not found' });
         }
 
-        // Get a default seat type or the one passed in body
         let seatTypeId = req.body.seatTypeId;
         if (!seatTypeId) {
             const defaultType = await SeatType.findOne();
@@ -20,7 +19,6 @@ const generateSeatsForAuditorium = async (req, res) => {
             seatTypeId = defaultType._id;
         }
 
-        // Check if seats already exist
         const existingSeats = await Seat.countDocuments({ auditorium: auditoriumId });
         if (existingSeats > 0) {
             return res.status(400).json({ success: false, message: 'Seats already generated for this auditorium' });

@@ -94,7 +94,7 @@ function MovieRail({ title, movies, onOpenMovie }) {
   )
 }
 
-export default function HomePage({ searchTerm = '', onOpenMovies, onOpenMovie }) {
+export default function HomePage({ searchTerm = '', onOpenMovie }) {
   const commonParams = {
     title: searchTerm.trim() || undefined,
     page: 1,
