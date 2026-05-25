@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Showtime = require('../models/showtime');
 const Movie = require('../models/movie');
 const Auditorium = require('../models/auditorium');
+const pricingStrategyContext = require('../strategies/pricing');
 
 const ShowtimeService = {
   /* ─── helpers ─────────────────────────────── */
@@ -131,12 +132,14 @@ const ShowtimeService = {
       }
     }
 
+    const standardPrice = dto.baseTicketPrice || 50000;
+
     const created = await Showtime.create({
       movie: dto.movie,
       auditorium: dto.auditorium,
       startTime,
       endTime,
-      baseTicketPrice: dto.baseTicketPrice,
+      baseTicketPrice: pricingStrategyContext.getPrice(standardPrice, startTime),
     });
 
     return ShowtimeService.getShowtimeById(created._id);
@@ -165,7 +168,11 @@ const ShowtimeService = {
     
     if (typeof dto.startTime !== 'undefined') showtime.startTime = new Date(dto.startTime);
     if (typeof dto.endTime !== 'undefined') showtime.endTime = dto.endTime ? new Date(dto.endTime) : undefined;
-    if (typeof dto.baseTicketPrice !== 'undefined') showtime.baseTicketPrice = dto.baseTicketPrice;
+    
+    if (typeof dto.baseTicketPrice !== 'undefined' || typeof dto.startTime !== 'undefined') {
+      const standardPrice = typeof dto.baseTicketPrice !== 'undefined' ? dto.baseTicketPrice : 50000;
+      showtime.baseTicketPrice = pricingStrategyContext.getPrice(standardPrice, showtime.startTime);
+    }
 
     await showtime.save();
     return ShowtimeService.getShowtimeById(showtime._id);
