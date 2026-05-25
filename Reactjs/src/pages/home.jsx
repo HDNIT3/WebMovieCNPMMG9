@@ -41,9 +41,8 @@ function formatDuration(minutes) {
   return `${minutes} phút`
 }
 
-function StatusBadge({ status, isHot }) {
-  if (isHot) return <span className="movie-pill movie-pill--hot">Hot</span>
-  if (status === 'SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
+function StatusBadge({ status }) {
+  if (status === 'NOW_SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
   if (status === 'COMING_SOON') return <span className="movie-pill movie-pill--coming">Sắp chiếu</span>
   return <span className="movie-pill movie-pill--stopped">Ngừng chiếu</span>
 }
@@ -81,7 +80,7 @@ function MovieRail({ title, movies, onOpenMovie }) {
           <article key={movieId(movie)} className="home-rail-card" onClick={() => onOpenMovie?.(movieId(movie))} role="button" tabIndex={0}>
             <div className="home-rail-card__poster">
               <img src={movie.posterUrl} alt={movie.title} />
-              <StatusBadge status={movie.status} isHot={movie.isHot} />
+              <StatusBadge status={movie.status} />
             </div>
             <div className="home-rail-card__body">
               <h3>{movie.title}</h3>
@@ -95,15 +94,15 @@ function MovieRail({ title, movies, onOpenMovie }) {
   )
 }
 
-export default function HomePage({ searchTerm = '', onOpenMovies, onOpenMovie }) {
+export default function HomePage({ searchTerm = '', onOpenMovie }) {
   const commonParams = {
     title: searchTerm.trim() || undefined,
     page: 1,
     limit: 10,
   }
 
-  const hotCatalog = useMovieCatalog({ ...commonParams, isHot: true }, { loadGenres: false })
-  const showingCatalog = useMovieCatalog({ ...commonParams, status: 'SHOWING' }, { loadGenres: false })
+  const hotCatalog = useMovieCatalog({ ...commonParams }, { loadGenres: false })
+  const showingCatalog = useMovieCatalog({ ...commonParams, status: 'NOW_SHOWING' }, { loadGenres: false })
   const comingSoonCatalog = useMovieCatalog({ ...commonParams, status: 'COMING_SOON' }, { loadGenres: false })
   const [activeSlide, setActiveSlide] = useState(0)
 

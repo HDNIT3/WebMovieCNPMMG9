@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
 import { readStoredUser, writeStoredUser } from '../../util/api.js'
 import { bootstrapAuthSession, loginWithCredentials, logoutSession } from '../../services/auth.api.js'
 
@@ -11,14 +11,14 @@ export function AuthProvider({ children }) {
     window.localStorage.removeItem('accessToken')
   }
 
-  const applyUser = (sessionUser) => {
+  const applyUser = useCallback((sessionUser) => {
     setUser(sessionUser)
     writeStoredUser(sessionUser)
-  }
+  }, [])
 
-  const syncUser = (sessionUser) => {
+  const syncUser = useCallback((sessionUser) => {
     applyUser(sessionUser)
-  }
+  }, [applyUser])
 
   useEffect(() => {
     let alive = true
@@ -71,14 +71,14 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const login = async (credentials) => {
+  const login = useCallback(async (credentials) => {
     const sessionUser = await loginWithCredentials(credentials)
 
     applyUser(sessionUser)
     return sessionUser
-  }
+  }, [applyUser])
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await logoutSession()
     } finally {
@@ -86,23 +86,26 @@ export function AuthProvider({ children }) {
       writeStoredUser(null)
       clearLegacyAccessToken()
     }
-  }
+  }, [])
 
   const value = useMemo(
     () => ({
       user,
       isAuthenticated: Boolean(user),
+      isAdmin: user?.role === 'ADMIN',
+      isStaff: user?.role === 'STAFF',
       isBootstrapping,
       login,
       logout,
       syncUser,
     }),
-    [user, isBootstrapping],
+    [user, isBootstrapping, login, logout, syncUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext)
 

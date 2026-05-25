@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
+import { useAuth } from '../components/context/auth.context.jsx'
 
 const STATUS_FILTERS = [
   { value: 'ALL', label: 'Tất cả' },
-  { value: 'SHOWING', label: 'Đang chiếu' },
+  { value: 'NOW_SHOWING', label: 'Đang chiếu' },
   { value: 'COMING_SOON', label: 'Sắp chiếu' },
-  { value: 'HOT', label: 'Hot' },
 ]
 
 function movieId(movie) {
@@ -27,9 +27,8 @@ function formatDuration(minutes) {
   return `${minutes} phút`
 }
 
-function StatusBadge({ status, isHot }) {
-  if (isHot) return <span className="movie-pill movie-pill--hot">Hot</span>
-  if (status === 'SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
+function StatusBadge({ status }) {
+  if (status === 'NOW_SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
   if (status === 'COMING_SOON') return <span className="movie-pill movie-pill--coming">Sắp chiếu</span>
   return <span className="movie-pill movie-pill--stopped">Ngừng chiếu</span>
 }
@@ -72,18 +71,24 @@ function renderPaginationButtons(currentPage, totalPage, onPageChange) {
 }
 
 export default function MoviePage({ searchTerm = '', onOpenMovie }) {
+  const { isAdmin } = useAuth()
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [genreFilter, setGenreFilter] = useState('ALL')
   const [page, setPage] = useState(1)
 
-  useEffect(() => {
+  const [prevFilters, setPrevFilters] = useState({ genreFilter, searchTerm, statusFilter })
+  if (
+    prevFilters.genreFilter !== genreFilter ||
+    prevFilters.searchTerm !== searchTerm ||
+    prevFilters.statusFilter !== statusFilter
+  ) {
+    setPrevFilters({ genreFilter, searchTerm, statusFilter })
     setPage(1)
-  }, [genreFilter, searchTerm, statusFilter])
+  }
 
   const queryParams = {
     title: searchTerm.trim() || undefined,
-    status: statusFilter !== 'ALL' && statusFilter !== 'HOT' ? statusFilter : undefined,
-    isHot: statusFilter === 'HOT' ? true : undefined,
+    status: statusFilter !== 'ALL' ? statusFilter : undefined,
     genreId: genreFilter !== 'ALL' ? genreFilter : undefined,
     page,
     limit: 10,
@@ -107,7 +112,15 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
           ))}
         </div>
 
-        <div className="movie-toolbar__controls">
+        <div className="movie-toolbar__controls d-flex gap-3 align-items-center">
+          {isAdmin && (
+            <button 
+              className="btn btn-danger d-flex align-items-center gap-2"
+              onClick={() => alert('Tính năng Thêm phim mới đang được phát triển!')}
+            >
+              <i className="bi bi-plus-circle"></i> Thêm Phim
+            </button>
+          )}
           <label className="movie-select">
             <span>Thể loại</span>
             <select value={genreFilter} onChange={(event) => setGenreFilter(event.target.value)}>
@@ -141,7 +154,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                 <article key={movieId(movie)} className="movie-card movie-card--catalog">
                   <div className="movie-card__poster-wrap">
                     <img src={movie.posterUrl || ''} alt={movie.title} className="movie-card__poster" />
-                    <StatusBadge status={movie.status} isHot={movie.isHot} />
+                    <StatusBadge status={movie.status} />
                   </div>
                   <div className="movie-card__body">
                     <h3>{movie.title}</h3>
@@ -150,9 +163,21 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                       <span>{formatDuration(movie.durationMinutes)}</span>
                       <span>{formatDate(movie.releaseDate)}</span>
                     </div>
-                    <button type="button" className="btn btn-outline-light btn-watch btn-watch--soft" onClick={() => onOpenMovie?.(movieId(movie))}>
-                      Xem chi tiết
-                    </button>
+                    <div className="d-flex gap-2 w-100">
+                      <button type="button" className="btn btn-outline-light btn-watch btn-watch--soft flex-grow-1" onClick={() => onOpenMovie?.(movieId(movie))}>
+                        Xem chi tiết
+                      </button>
+                      {isAdmin && (
+                        <>
+                          <button type="button" className="btn btn-outline-warning px-3" onClick={() => alert('Tính năng Sửa phim đang được phát triển!')} title="Sửa">
+                            <i className="bi bi-pencil-square"></i>
+                          </button>
+                          <button type="button" className="btn btn-outline-danger px-3" onClick={() => alert('Tính năng Xóa phim đang được phát triển!')} title="Xóa">
+                            <i className="bi bi-trash"></i>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}

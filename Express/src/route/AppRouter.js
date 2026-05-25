@@ -5,6 +5,8 @@ const userRouter = require('./UserRouter');
 const movieRouter = require('./MovieRouter');
 const genreRouter = require('./GenreRouter');
 const showtimeRouter = require('./ShowtimeRouter');
+const auditoriumRouter = require('./AuditoriumRouter');
+const seatRouter = require('./SeatRouter');
 const promotionRouter = require('./PromotionRouter');
 const serviceRouter = require('./ServiceRouter');
 const initWebRoute = (app) => {
@@ -13,14 +15,12 @@ const initWebRoute = (app) => {
     });
 
     app.use('/auth', authRouter);
-
     app.use('/user', userRouter);
-
     app.use('/movies', movieRouter);
-
     app.use('/genres', genreRouter);
-
     app.use('/showtimes', showtimeRouter);
+    app.use('/auditoriums', auditoriumRouter);
+    app.use('/seats', seatRouter);
 
     app.use('/promotions', promotionRouter);
 

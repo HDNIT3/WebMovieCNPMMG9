@@ -29,7 +29,11 @@ const PROMO_MOVIES = [
 const OTP_LENGTH = 6
 
 export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, onResetSuccess }) {
-  const [form, setForm] = useState({ email: '', otp: '', newPassword: '' })
+  const [form, setForm] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    const emailParam = params.get('email')
+    return { email: emailParam || '', otp: '', newPassword: '' }
+  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [cooldown, setCooldown] = useState(0)
@@ -47,14 +51,6 @@ export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, 
     return () => clearTimeout(timer)
   }, [cooldown])
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const emailParam = params.get('email')
-
-    if (emailParam) {
-      setForm((current) => (current.email ? current : { ...current, email: emailParam }))
-    }
-  }, [])
 
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))

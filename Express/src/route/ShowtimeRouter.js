@@ -2,16 +2,14 @@ const express = require('express');
 const router = express.Router();
 const ShowtimeController = require('../controllers/ShowtimeController');
 const jwtAuth = require('../middleware/jwtAuth');
-const adminAuth = require('../middleware/AdminAuth');
+const authorize = require('../middleware/RoleAuth');
 
-// Public
 router.get('/', ShowtimeController.getShowtimes);
-router.get('/movie/:movieId/cinemas', ShowtimeController.getCinemasForMovie);
+
 router.get('/:id', ShowtimeController.getShowtimeById);
 
-// Admin only
-router.post('/', jwtAuth, adminAuth, ShowtimeController.createShowtime);
-router.put('/:id', jwtAuth, adminAuth, ShowtimeController.updateShowtime);
-router.delete('/:id', jwtAuth, adminAuth, ShowtimeController.deleteShowtime);
+router.post('/', jwtAuth, authorize(['ADMIN', 'STAFF']), ShowtimeController.createShowtime);
+router.put('/:id', jwtAuth, authorize(['ADMIN', 'STAFF']), ShowtimeController.updateShowtime);
+router.delete('/:id', jwtAuth, authorize(['ADMIN', 'STAFF']), ShowtimeController.deleteShowtime);
 
 module.exports = router;

@@ -9,7 +9,6 @@ const seedShowtimes = async () => {
     try {
         await connectDB();
         
-        // Find some movies
         const movies = await Movie.find({});
         if (movies.length === 0) {
             console.log("No movies found in the database. Please add movies first.");
@@ -25,14 +24,11 @@ const seedShowtimes = async () => {
 
         const newShowtimes = [];
 
-        // Generate showtimes for the next 7 days
         for (let i = 0; i < 7; i++) {
             const date = new Date();
             date.setDate(date.getDate() + i);
 
-            // Generate a few showtimes for each movie
             for (const movie of movies) {
-                // Generate 2-3 showtimes per movie per day
                 const numShowtimes = Math.floor(Math.random() * 2) + 2;
 
                 for (let j = 0; j < numShowtimes; j++) {
@@ -42,7 +38,6 @@ const seedShowtimes = async () => {
                     const startTime = new Date(date);
                     startTime.setHours(hour, minute, 0, 0);
 
-                    // Assume movie duration is about 2 hours if not specified
                     const durationInMinutes = movie.duration || 120;
                     const endTime = new Date(startTime.getTime() + durationInMinutes * 60000);
 
@@ -68,7 +63,6 @@ const seedShowtimes = async () => {
             }
         }
 
-        // Insert to DB
         await Showtime.insertMany(newShowtimes);
         console.log(`Successfully seeded ${newShowtimes.length} showtimes!`);
         process.exit(0);

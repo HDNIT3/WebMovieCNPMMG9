@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 import { useShowtimes } from '../hooks/useShowtimes.js'
+import { useAuth } from '../components/context/auth.context.jsx'
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
 
 function getMovieId(movie) {
   return movie?._id || movie?.id
@@ -26,84 +26,32 @@ function formatDuration(minutes) {
   return h > 0 ? `${h}h ${m > 0 ? `${m}p` : ''}`.trim() : `${m} phút`
 }
 
-function formatTime(value) {
-  if (!value) return ''
+function formatTimeOnly(value) {
+  if (!value) return '--:--'
   return new Intl.DateTimeFormat('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(value))
 }
 
-function formatPrice(price) {
-  if (price == null) return ''
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price)
+function formatDateOnly(value) {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '-'
+  return new Intl.DateTimeFormat('vi-VN').format(date)
 }
 
-/** Returns array of the next 7 days as { label, value (YYYY-MM-DD) } */
-function buildDateOptions() {
-  const options = [{ label: 'Tất cả', value: '' }]
-  const today = new Date()
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(today)
-    d.setDate(d.getDate() + i)
-    const yyyy = d.getFullYear()
-    const mm = String(d.getMonth() + 1).padStart(2, '0')
-    const dd = String(d.getDate()).padStart(2, '0')
-    const value = `${yyyy}-${mm}-${dd}`
-    const label =
-      i === 0
-        ? `Hôm nay (${dd}/${mm})`
-        : i === 1
-          ? `Ngày mai (${dd}/${mm})`
-          : `${dd}/${mm}`
-    options.push({ label, value })
-  }
-  return options
+function getDateKey(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'invalid'
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-const SEAT_TYPES = ['2D', '3D', 'IMAX', '4DX', 'VIP']
-const LANGUAGES = ['Vietsub', 'Thuyết minh', 'Lồng tiếng', 'Gốc']
-const DATE_OPTIONS = buildDateOptions()
-const TIME_SLOTS = [
-  { value: '', label: 'Tất cả' },
-  { value: 'morning', label: 'Sáng (06:00-11:59)', start: 6, end: 12 },
-  { value: 'afternoon', label: 'Chiều (12:00-17:59)', start: 12, end: 18 },
-  { value: 'evening', label: 'Tối (18:00-23:59)', start: 18, end: 24 },
-]
-const PRICE_RANGES = [
-  { value: '', label: 'Tất cả' },
-  { value: 'lt60', label: 'Dưới 60.000đ', max: 60000 },
-  { value: '60_80', label: '60.000đ - 80.000đ', min: 60000, max: 80000 },
-  { value: '80_100', label: '80.000đ - 100.000đ', min: 80000, max: 100000 },
-  { value: 'gt100', label: 'Trên 100.000đ', min: 100000 },
-]
 
-function isShowtimeInTimeSlot(showtime, slotValue) {
-  if (!slotValue) return true
-  const slot = TIME_SLOTS.find((item) => item.value === slotValue)
-  if (!slot) return true
-  const date = new Date(showtime?.startTime)
-  if (Number.isNaN(date.getTime())) return false
-  const hour = date.getHours()
-  return hour >= slot.start && hour < slot.end
-}
 
-function isShowtimeInPriceRange(showtime, rangeValue) {
-  if (!rangeValue) return true
-  const range = PRICE_RANGES.find((item) => item.value === rangeValue)
-  if (!range) return true
-  const price = Number(showtime?.price)
-  if (!Number.isFinite(price)) return false
-  if (typeof range.min === 'number' && price < range.min) return false
-  if (typeof range.max === 'number' && price >= range.max) return false
-  return true
-}
-
-// ─── sub-components ───────────────────────────────────────────────────────────
-
-function StatusBadge({ status, isHot }) {
-  if (isHot) return <span className="movie-pill movie-pill--hot">Hot</span>
-  if (status === 'SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
+function StatusBadge({ status }) {
+  if (status === 'NOW_SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
   if (status === 'COMING_SOON') return <span className="movie-pill movie-pill--coming">Sắp chiếu</span>
   return <span className="movie-pill movie-pill--stopped">Ngừng chiếu</span>
 }
@@ -116,258 +64,159 @@ function getTrailerEmbedUrl(url) {
   return url
 }
 
-// ─── Showtime Filters ─────────────────────────────────────────────────────────
 
-function ShowtimeFilters({ cinemaLabel, filters, onChange }) {
-  const { date, seatType, language, timeSlot, priceRange } = filters
+function ShowtimeSection({ movieId }) {
+  const { isAdmin, isStaff } = useAuth()
+  const [selectedDate, setSelectedDate] = useState('')
+  const { showtimes, isLoading, errorMessage } = useShowtimes(movieId)
 
-  const setFilter = (key, value) => onChange({ ...filters, [key]: value })
+  const groupedShowtimes = useMemo(() => {
+    const sorted = [...showtimes].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+    const byDate = new Map()
+
+    sorted.forEach((st) => {
+      const dateKey = getDateKey(st.startTime)
+      if (!byDate.has(dateKey)) {
+        byDate.set(dateKey, {
+          key: dateKey,
+          label: formatDateOnly(st.startTime),
+          items: [],
+        })
+      }
+      byDate.get(dateKey).items.push(st)
+    })
+
+    return Array.from(byDate.values())
+  }, [showtimes])
+
+  const visibleGroupedShowtimes = useMemo(() => {
+    if (!selectedDate) return groupedShowtimes
+    return groupedShowtimes.filter((group) => group.key === selectedDate)
+  }, [groupedShowtimes, selectedDate])
+
+  const [prevGrouped, setPrevGrouped] = useState(groupedShowtimes)
+  if (groupedShowtimes !== prevGrouped) {
+    setPrevGrouped(groupedShowtimes)
+    if (selectedDate && !groupedShowtimes.some((g) => g.key === selectedDate)) {
+      setSelectedDate('')
+    }
+  }
+
+  const groupedByDateAndAuditorium = useMemo(() => {
+    return visibleGroupedShowtimes.map(dateGroup => {
+      const audMap = new Map();
+      dateGroup.items.forEach(st => {
+        const audName = st.auditorium?.name || 'Phòng chưa xếp';
+        if (!audMap.has(audName)) audMap.set(audName, []);
+        audMap.get(audName).push(st);
+      });
+      return {
+        ...dateGroup,
+        auditoriums: Array.from(audMap.entries()).map(([name, showtimes]) => ({
+          name,
+          showtimes
+        }))
+      };
+    });
+  }, [visibleGroupedShowtimes]);
 
   return (
-    <div className="showtime-filters">
-      {/* Date chips */}
-      <div className="showtime-filters__row">
-        <span className="showtime-filters__label">Ngày chiếu</span>
-        <div className="showtime-filters__chips">
-          {DATE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={`showtime-chip ${date === opt.value ? 'showtime-chip--active' : ''}`}
-              onClick={() => setFilter('date', opt.value)}
+    <div className="card bg-dark border-secondary mt-5" style={{ borderRadius: '12px', overflow: 'hidden' }}>
+      <div className="card-header border-secondary d-flex align-items-center justify-content-between gap-3 flex-wrap p-3">
+        <div className="d-flex align-items-center gap-3">
+          <h5 className="mb-0 text-light" style={{ fontSize: '1.25rem' }}>🎬 Lịch Chiếu</h5>
+          {(isAdmin || isStaff) && (
+            <button 
+              className="btn btn-sm btn-danger"
+              onClick={() => alert('Tính năng Thêm suất chiếu đang được phát triển!')}
             >
-              {opt.label}
+              <i className="bi bi-plus-circle"></i> Thêm Suất Chiếu
+            </button>
+          )}
+        </div>
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          <small className="text-secondary">Chọn ngày có suất chiếu:</small>
+          <button
+            type="button"
+            className={`btn btn-sm ${!selectedDate ? 'btn-danger' : 'btn-outline-secondary'}`}
+            onClick={() => setSelectedDate('')}
+          >
+            Tất cả
+          </button>
+          {groupedShowtimes.map((group) => (
+            <button
+              key={group.key}
+              type="button"
+              className={`btn btn-sm ${selectedDate === group.key ? 'btn-danger' : 'btn-outline-secondary'}`}
+              onClick={() => setSelectedDate(group.key)}
+            >
+              {group.label}
             </button>
           ))}
         </div>
       </div>
 
-      {cinemaLabel && (
-        <div className="showtime-filters__row">
-          <span className="showtime-filters__label">Rạp chiếu</span>
-          <div className="showtime-filters__text">{cinemaLabel}</div>
-        </div>
-      )}
 
-      {/* Seat type, language, time slot, price selects */}
-      <div className="showtime-filters__row showtime-filters__row--selects">
-        <label className="showtime-select-wrap">
-          <span>Loại phòng</span>
-          <select value={seatType} onChange={(e) => setFilter('seatType', e.target.value)}>
-            <option value="">Tất cả</option>
-            {SEAT_TYPES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
+
+      <div className="card-body p-4">
+        {errorMessage && <div className="alert alert-warning mb-3">{errorMessage}</div>}
+        
+        {isLoading ? (
+          <p className="text-secondary text-center py-3">Đang tải lịch chiếu...</p>
+        ) : visibleGroupedShowtimes.length === 0 ? (
+          <p className="text-secondary text-center py-3">
+            {selectedDate
+              ? 'Không có suất chiếu trong ngày đã chọn.'
+              : `Hiện chưa có suất chiếu nào.`}
+          </p>
+        ) : (
+          <div className="vstack gap-4">
+            {groupedByDateAndAuditorium.map((group) => (
+              <div key={group.key} className="border border-secondary rounded p-4 bg-black">
+                <div className="fw-bold text-danger mb-3" style={{ fontSize: '1.25rem' }}>{group.label}</div>
+                <div className="vstack gap-4">
+                  {group.auditoriums.map(aud => (
+                    <div key={aud.name}>
+                      <div className="text-secondary fw-semibold mb-2">Phòng chiếu: <span className="text-light">{aud.name}</span></div>
+                      <div className="d-flex flex-wrap gap-3">
+                        {aud.showtimes.map(st => (
+                            <div
+                              key={st._id || st.id}
+                              className="border border-secondary rounded position-relative p-2"
+                              style={{ minWidth: '120px', backgroundColor: '#1a1d20' }}
+                            >
+                              <div 
+                                className="d-flex flex-column align-items-center justify-content-center"
+                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                onClick={() => alert(isAdmin || isStaff ? 'Mở popup sửa suất chiếu' : `Tính năng đặt vé cho suất chiếu lúc ${formatTimeOnly(st.startTime)} đang được phát triển!`)}
+                              >
+                                <span className="fw-bold text-light" style={{ fontSize: '1.2rem' }}>{formatTimeOnly(st.startTime)}</span>
+                                <small className="text-warning fw-semibold mt-1">
+                                  {st.baseTicketPrice ? `${st.baseTicketPrice.toLocaleString('vi-VN')}đ` : 'Đang cập nhật'}
+                                </small>
+                              </div>
+                              
+                              {(isAdmin || isStaff) && (
+                                <div className="d-flex justify-content-center gap-2 mt-2 pt-2 border-top border-secondary">
+                                  <button className="btn btn-sm btn-outline-warning py-0 px-2" onClick={(e) => { e.stopPropagation(); alert('Sửa suất chiếu'); }} title="Sửa"><i className="bi bi-pencil"></i></button>
+                                  <button className="btn btn-sm btn-outline-danger py-0 px-2" onClick={(e) => { e.stopPropagation(); alert('Xóa suất chiếu'); }} title="Xóa"><i className="bi bi-trash"></i></button>
+                                </div>
+                              )}
+                            </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             ))}
-          </select>
-        </label>
-
-        <label className="showtime-select-wrap">
-          <span>Ngôn ngữ</span>
-          <select value={language} onChange={(e) => setFilter('language', e.target.value)}>
-            <option value="">Tất cả</option>
-            {LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="showtime-select-wrap">
-          <span>Khung giờ</span>
-          <select value={timeSlot} onChange={(e) => setFilter('timeSlot', e.target.value)}>
-            {TIME_SLOTS.map((slot) => (
-              <option key={slot.value} value={slot.value}>
-                {slot.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="showtime-select-wrap">
-          <span>Giá vé</span>
-          <select value={priceRange} onChange={(e) => setFilter('priceRange', e.target.value)}>
-            {PRICE_RANGES.map((range) => (
-              <option key={range.value} value={range.value}>
-                {range.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-    </div>
-  )
-}
-
-// ─── Showtime List ─────────────────────────────────────────────────────────────
-
-function ShowtimeCard({ showtime }) {
-  const isFull = showtime.status === 'FULL'
-  const isCancelled = showtime.status === 'CANCELLED'
-  const pct = showtime.totalSeats > 0
-    ? Math.round(((showtime.totalSeats - showtime.availableSeats) / showtime.totalSeats) * 100)
-    : 0
-
-  return (
-    <div className={`showtime-card ${isFull ? 'showtime-card--full' : ''} ${isCancelled ? 'showtime-card--cancelled' : ''}`}>
-      <div className="showtime-card__time">
-        <strong>{formatTime(showtime.startTime)}</strong>
-        {showtime.endTime && (
-          <span className="showtime-card__end">→ {formatTime(showtime.endTime)}</span>
+          </div>
         )}
       </div>
-
-      <div className="showtime-card__info">
-        <div className="showtime-card__tags">
-          <span className={`showtime-tag showtime-tag--${showtime.seatType.toLowerCase()}`}>
-            {showtime.seatType}
-          </span>
-          <span className="showtime-tag showtime-tag--lang">{showtime.language}</span>
-        </div>
-        <p className="showtime-card__cinema">{showtime.cinema}</p>
-        <p className="showtime-card__hall">Phòng: {showtime.hall}</p>
-      </div>
-
-      <div className="showtime-card__right">
-        <div className="showtime-card__price">{formatPrice(showtime.price)}</div>
-        <div className="showtime-card__seats">
-          <div className="showtime-seat-bar">
-            <div
-              className="showtime-seat-bar__fill"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <span className="showtime-card__seat-label">
-            {isCancelled
-              ? 'Đã hủy'
-              : isFull
-                ? 'Hết ghế'
-                : `Còn ${showtime.availableSeats} ghế`}
-          </span>
-        </div>
-        <button
-          type="button"
-          className={`btn showtime-card__btn ${isFull || isCancelled ? 'showtime-card__btn--disabled' : ''}`}
-          disabled={isFull || isCancelled}
-        >
-          {isCancelled ? 'Đã hủy' : isFull ? 'Hết vé' : 'Đặt vé'}
-        </button>
-      </div>
     </div>
   )
 }
 
-function ShowtimeGroup({ date, showtimes }) {
-  const label = (() => {
-    const d = new Date(date)
-    const dd = String(d.getDate()).padStart(2, '0')
-    const mm = String(d.getMonth() + 1).padStart(2, '0')
-    const yyyy = d.getFullYear()
-    const days = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
-    return `${days[d.getDay()]}, ${dd}/${mm}/${yyyy}`
-  })()
-
-  return (
-    <div className="showtime-group">
-      <h3 className="showtime-group__date">{label}</h3>
-      <div className="showtime-group__list">
-        {showtimes.map((st) => (
-          <ShowtimeCard key={st._id} showtime={st} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function ShowtimeSection({ movieId }) {
-  const [filters, setFilters] = useState({
-    date: '',
-    seatType: '',
-    language: '',
-    timeSlot: '',
-    priceRange: '',
-  })
-
-  const activeFilters = useMemo(() => {
-    const f = {}
-    if (filters.date) f.date = filters.date
-    if (filters.seatType) f.seatType = filters.seatType
-    if (filters.language) f.language = filters.language
-    return f
-  }, [filters])
-
-  const { showtimes, cinemas, isLoading, errorMessage } = useShowtimes(movieId, activeFilters)
-
-  const filteredShowtimes = useMemo(() => {
-    return showtimes.filter((st) => {
-      if (!isShowtimeInTimeSlot(st, filters.timeSlot)) return false
-      if (!isShowtimeInPriceRange(st, filters.priceRange)) return false
-      return true
-    })
-  }, [showtimes, filters.timeSlot, filters.priceRange])
-
-  // Group showtimes by date
-  const groups = useMemo(() => {
-    const map = {}
-    for (const st of filteredShowtimes) {
-      const d = new Date(st.startTime)
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      if (!map[key]) map[key] = []
-      map[key].push(st)
-    }
-    return Object.entries(map).sort(([a], [b]) => a.localeCompare(b))
-  }, [filteredShowtimes])
-
-  const cinemaLabel = useMemo(() => {
-    if (cinemas.length === 0) return ''
-    return cinemas[0]
-  }, [cinemas])
-
-  return (
-    <div className="showtime-section">
-      <div className="movie-section__header">
-        <div>
-          <h2>Lịch chiếu</h2>
-          <p className="showtime-section__sub">Chọn suất chiếu phù hợp với bạn</p>
-        </div>
-      </div>
-
-      <ShowtimeFilters cinemaLabel={cinemaLabel} filters={filters} onChange={setFilters} />
-
-      {errorMessage && (
-        <div className="alert alert-warning alert-modern movie-alert mt-3">{errorMessage}</div>
-      )}
-
-      {isLoading ? (
-        <div className="showtime-skeleton">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="showtime-card showtime-card--skeleton">
-              <div className="skeleton-line skeleton-line--time" />
-              <div className="skeleton-block" />
-              <div className="skeleton-block skeleton-block--sm" />
-            </div>
-          ))}
-        </div>
-      ) : groups.length === 0 ? (
-        <div className="showtime-empty">
-          <div className="showtime-empty__icon">🎬</div>
-          <strong>Chưa có suất chiếu</strong>
-          <p>Hiện tại chưa có lịch chiếu cho bộ lọc này. Hãy thử thay đổi ngày hoặc rạp.</p>
-        </div>
-      ) : (
-        <div className="showtime-groups">
-          {groups.map(([date, items]) => (
-            <ShowtimeGroup key={date} date={date} showtimes={items} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Main page ─────────────────────────────────────────────────────────────────
 
 export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }) {
   const { movies } = useMovieCatalog()
@@ -400,11 +249,10 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
           ← Quay lại Movies
         </button>
 
-        {/* ── Hero grid: poster + info ── */}
         <div className="movie-detail__grid">
           <article className="movie-detail__poster">
             <img src={movie.posterUrl} alt={movie.title} loading="lazy" />
-            <StatusBadge status={movie.status} isHot={movie.isHot} />
+            <StatusBadge status={movie.status} />
           </article>
 
           <div className="movie-detail__content">
@@ -432,13 +280,12 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
               <div>
                 <strong>Trạng thái</strong>
                 <span>
-                  <StatusBadge status={movie.status} isHot={movie.isHot} />
+                  <StatusBadge status={movie.status} />
                 </span>
               </div>
             </div>
 
-            {/* Book ticket CTA */}
-            {movie.status === 'SHOWING' && (
+            {movie.status === 'NOW_SHOWING' && (
               <div className="movie-detail__actions mt-4">
                 <button
                   type="button"
@@ -454,7 +301,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
           </div>
         </div>
 
-        {/* ── Trailer ── */}
         <div className="movie-detail__trailer">
           <div className="movie-section__header">
             <div><h2>Trailer phim</h2></div>
@@ -478,7 +324,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
           </div>
         </div>
 
-        {/* ── Showtime section ── */}
         <div id="showtime-section" className="movie-detail__showtimes">
           <ShowtimeSection movieId={detailMovieId} />
         </div>

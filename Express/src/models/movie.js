@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { MovieStatus } = require('../enums');
 
 const movieSchema = new mongoose.Schema(
   {
@@ -46,12 +47,8 @@ const movieSchema = new mongoose.Schema(
     status: {
       type: String,
       required: true,
-      enum: ['COMING_SOON', 'SHOWING', 'STOPPED'],
-      default: 'COMING_SOON',
-    },
-    isHot: {
-      type: Boolean,
-      default: false,
+      enum: Object.values(MovieStatus),
+      default: MovieStatus.COMING_SOON,
     },
     genres: [
       {
@@ -66,6 +63,6 @@ const movieSchema = new mongoose.Schema(
   }
 );
 
-movieSchema.index({ status: 1, isHot: 1, releaseDate: -1 });
+movieSchema.index({ status: 1, releaseDate: -1 });
 
 module.exports = mongoose.models.Movie || mongoose.model('Movie', movieSchema);

@@ -28,14 +28,7 @@ const ShowtimeController = {
     }
   },
 
-  getCinemasForMovie: async (req, res) => {
-    try {
-      const data = await ShowtimeService.getCinemasForMovie(req.params.movieId);
-      return ok(res, data, 'Lấy danh sách rạp thành công!');
-    } catch (err) {
-      return fail(res, err);
-    }
-  },
+
 
   createShowtime: async (req, res) => {
     try {

@@ -12,7 +12,7 @@ const userSchema = new mongoose.Schema(
     phoneNumber: { type: String, unique: true, sparse: true },
     gender:      { type: Boolean },
     image:       { type: String },
-    role:        { type: String, enum: ['USER', 'ADMIN'], default: 'USER' },
+    role:        { type: String, enum: ['USER', 'ADMIN', 'STAFF'], default: 'USER' },
     positionId:  { type: String },
     status:      { type: String, enum: ['PENDING', 'ACTIVE', 'INACTIVE'], default: 'PENDING' }
   },

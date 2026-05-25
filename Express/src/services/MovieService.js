@@ -2,8 +2,8 @@ const mongoose = require('mongoose');
 const Movie = require('../models/movie');
 const Genre = require('../models/genre');
 
-const VALID_STATUSES = ['COMING_SOON', 'SHOWING', 'STOPPED'];
-
+const { MovieStatus } = require('../enums');
+const VALID_STATUSES = Object.values(MovieStatus);
 const MovieService = {
     ensureGenreIdsExist: async (genreIds = []) => {
         const normalizedIds = Array.from(new Set((Array.isArray(genreIds) ? genreIds : []).map((genreId) => `${genreId}`.trim()).filter(Boolean)));
@@ -46,19 +46,13 @@ const MovieService = {
 
         if (query.status) {
             const status = `${query.status}`.trim().toUpperCase();
-            if (status === 'HOT') {
-                filter.isHot = true;
-            } else if (VALID_STATUSES.includes(status)) {
+            if (VALID_STATUSES.includes(status)) {
                 filter.status = status;
             } else {
                 const error = new Error('Trạng thái phim không hợp lệ.');
                 error.statusCode = 400;
                 throw error;
             }
-        }
-
-        if (typeof query.isHot !== 'undefined') {
-            filter.isHot = query.isHot === true || query.isHot === 'true' || query.isHot === 1 || query.isHot === '1';
         }
 
         if (query.genreId) {
@@ -154,7 +148,6 @@ const MovieService = {
             trailerUrl: dto.trailerUrl || undefined,
             ageRating: dto.ageRating,
             status: dto.status,
-            isHot: dto.isHot,
             genres,
         });
 
@@ -184,7 +177,6 @@ const MovieService = {
         if (typeof dto.trailerUrl !== 'undefined') movie.trailerUrl = dto.trailerUrl || undefined;
         if (typeof dto.ageRating !== 'undefined') movie.ageRating = dto.ageRating;
         if (typeof dto.status !== 'undefined') movie.status = dto.status;
-        if (typeof dto.isHot !== 'undefined') movie.isHot = dto.isHot;
         if (typeof dto.genres !== 'undefined') movie.genres = await MovieService.ensureGenreIdsExist(dto.genres);
 
         await movie.save();

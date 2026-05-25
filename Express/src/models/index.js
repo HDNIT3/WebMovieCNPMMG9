@@ -2,6 +2,10 @@ const User = require('./user');
 const RefreshToken = require('./refreshToken');
 const Genre = require('./genre');
 const Movie = require('./movie');
+const Auditorium = require('./auditorium');
+const Seat = require('./seat');
+const SeatType = require('./seatType');
+const Showtime = require('./showtime');
 const Promotion = require('./promotion');
 const Service = require('./service');
 
@@ -10,6 +14,10 @@ module.exports = {
   RefreshToken,
   Genre,
   Movie,
+  Auditorium,
+  Seat,
+  SeatType,
+  Showtime,
   Promotion,
   Service,
 };
