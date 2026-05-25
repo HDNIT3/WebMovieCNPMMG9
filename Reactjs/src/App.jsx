@@ -16,6 +16,7 @@ import VerifyOtpPage from './pages/verify-otp.jsx'
 import ForgotPasswordPage from './pages/forgot-password.jsx'
 import ResetPasswordPage from './pages/reset-password.jsx'
 import UserProfilePage from './pages/userProfile.jsx'
+import AdminLayout from './components/layout/AdminLayout.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -28,7 +29,7 @@ function getCurrentPage() {
 }
 
 function AppShell() {
-  const { isAuthenticated, isBootstrapping } = useAuth()
+  const { isAuthenticated, isBootstrapping, isAdmin, isStaff } = useAuth()
   const [page, setPage] = useState(() => getCurrentPage())
   const [searchTerm, setSearchTerm] = useState('')
   const [flash, setFlash] = useState({ message: '', variant: 'info' })
@@ -125,18 +126,22 @@ function AppShell() {
     )
   }
 
+  const isAdminPage = page.startsWith('/admin') || page.startsWith('/staff')
+
   return (
     <div className="app-shell">
-      <Header
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-        onLoginClick={() => handleNavigatePage('/login')}
-        onRegisterClick={() => handleNavigatePage('/register')}
-        onNavigateHome={handleNavigatePage}
-        onNavigatePage={handleNavigatePage}
-        onFlash={setFlashMessage}
-        activePage={headerPath}
-      />
+      {!isAdminPage && (
+        <Header
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          onLoginClick={() => handleNavigatePage('/login')}
+          onRegisterClick={() => handleNavigatePage('/register')}
+          onNavigateHome={handleNavigatePage}
+          onNavigatePage={handleNavigatePage}
+          onFlash={setFlashMessage}
+          activePage={headerPath}
+        />
+      )}
 
       <main className={`app-main ${authPages.includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
         {flash.message ? (
@@ -196,6 +201,20 @@ function AppShell() {
             onBackMovies={() => handleNavigatePage('/movies')}
             onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)}
           />
+        ) : isAdminPage ? (
+          (!isAuthenticated) ? (
+            <div className="container mt-5 text-center">
+              <h4>Vui lòng đăng nhập để truy cập trang quản trị</h4>
+              <button className="btn btn-primary mt-3" onClick={() => handleNavigatePage('/login')}>Đăng nhập</button>
+            </div>
+          ) : (!isAdmin && !isStaff) ? (
+            <div className="container mt-5 text-center">
+              <h4 className="text-danger">Bạn không có quyền truy cập trang quản trị</h4>
+              <button className="btn btn-primary mt-3" onClick={() => handleNavigatePage('/')}>Về trang chủ</button>
+            </div>
+          ) : (
+            <AdminLayout activePage={page} onNavigate={handleNavigatePage} />
+          )
         ) : (
           <HomePage
             searchTerm={searchTerm}
@@ -204,7 +223,7 @@ function AppShell() {
           />
         )}
       </main>
-      <Footer />
+      {!isAdminPage && <Footer />}
     </div>
   )
 }
