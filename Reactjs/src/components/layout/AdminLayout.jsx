@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '../../context/auth.context.jsx'
+import { useAuth } from '../context/auth.context.jsx'
 import AdminDashboard from '../../pages/admin/AdminDashboard.jsx'
 import AdminMovies from '../../pages/admin/AdminMovies.jsx'
 import AdminShowtimes from '../../pages/admin/AdminShowtimes.jsx'
