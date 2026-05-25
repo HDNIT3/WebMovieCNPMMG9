@@ -6,7 +6,7 @@ const adminAuth = require('../middleware/AdminAuth');
 
 // Public
 router.get('/', ShowtimeController.getShowtimes);
-router.get('/movie/:movieId/cinemas', ShowtimeController.getCinemasForMovie);
+
 router.get('/:id', ShowtimeController.getShowtimeById);
 
 // Admin only

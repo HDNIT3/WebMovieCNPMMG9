@@ -8,17 +8,11 @@ const showtimeSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    cinema: {
-      type: String,
+    auditorium: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Auditorium',
       required: true,
-      trim: true,
-      maxLength: 255,
-    },
-    hall: {
-      type: String,
-      required: true,
-      trim: true,
-      maxLength: 100,
+      index: true,
     },
     startTime: {
       type: Date,
@@ -27,38 +21,10 @@ const showtimeSchema = new mongoose.Schema(
     endTime: {
       type: Date,
     },
-    seatType: {
-      type: String,
-      required: true,
-      enum: ['2D', '3D', 'IMAX', '4DX', 'VIP'],
-      default: '2D',
-    },
-    price: {
+    baseTicketPrice: {
       type: Number,
       required: true,
       min: 0,
-    },
-    totalSeats: {
-      type: Number,
-      required: true,
-      min: 1,
-    },
-    availableSeats: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    language: {
-      type: String,
-      required: true,
-      enum: ['Vietsub', 'Thuyết minh', 'Lồng tiếng', 'Gốc'],
-      default: 'Vietsub',
-    },
-    status: {
-      type: String,
-      required: true,
-      enum: ['AVAILABLE', 'FULL', 'CANCELLED'],
-      default: 'AVAILABLE',
     },
   },
   {
@@ -68,6 +34,6 @@ const showtimeSchema = new mongoose.Schema(
 );
 
 showtimeSchema.index({ movie: 1, startTime: 1 });
-showtimeSchema.index({ movie: 1, cinema: 1, startTime: 1 });
+showtimeSchema.index({ movie: 1, auditorium: 1, startTime: 1 });
 
 module.exports = mongoose.models.Showtime || mongoose.model('Showtime', showtimeSchema);

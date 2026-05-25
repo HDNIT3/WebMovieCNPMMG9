@@ -1,4 +1,5 @@
-const VALID_STATUSES = ['COMING_SOON', 'SHOWING', 'STOPPED'];
+const { MovieStatus } = require('../../enums');
+const VALID_STATUSES = Object.values(MovieStatus);
 
 const toNumber = (value) => {
     if (value === null || typeof value === 'undefined' || value === '') {
@@ -50,7 +51,7 @@ class UpdateMovieRequestDto {
         this.trailerUrl = typeof body.trailerUrl === 'string' ? body.trailerUrl.trim() : undefined;
         this.ageRating = typeof body.ageRating === 'string' ? body.ageRating.trim() : undefined;
         this.status = typeof body.status === 'string' ? body.status.trim().toUpperCase() : undefined;
-        this.isHot = typeof body.isHot === 'undefined' ? undefined : body.isHot === true || body.isHot === 'true' || body.isHot === 1 || body.isHot === '1';
+
         this.genres = toGenres(body.genres);
     }
 
@@ -106,7 +107,7 @@ class UpdateMovieRequestDto {
         }
 
         if (typeof this.status !== 'undefined' && !VALID_STATUSES.includes(this.status)) {
-            errors.push({ field: 'status', message: 'Trạng thái phim phải là COMING_SOON, SHOWING hoặc STOPPED.' });
+            errors.push({ field: 'status', message: 'Trạng thái phim phải là COMING_SOON, NOW_SHOWING hoặc STOPPED.' });
         }
 
         return errors;

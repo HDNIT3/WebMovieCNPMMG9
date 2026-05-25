@@ -3,9 +3,8 @@ import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 
 const STATUS_FILTERS = [
   { value: 'ALL', label: 'Tất cả' },
-  { value: 'SHOWING', label: 'Đang chiếu' },
+  { value: 'NOW_SHOWING', label: 'Đang chiếu' },
   { value: 'COMING_SOON', label: 'Sắp chiếu' },
-  { value: 'HOT', label: 'Hot' },
 ]
 
 function movieId(movie) {
@@ -27,9 +26,8 @@ function formatDuration(minutes) {
   return `${minutes} phút`
 }
 
-function StatusBadge({ status, isHot }) {
-  if (isHot) return <span className="movie-pill movie-pill--hot">Hot</span>
-  if (status === 'SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
+function StatusBadge({ status }) {
+  if (status === 'NOW_SHOWING') return <span className="movie-pill movie-pill--showing">Đang chiếu</span>
   if (status === 'COMING_SOON') return <span className="movie-pill movie-pill--coming">Sắp chiếu</span>
   return <span className="movie-pill movie-pill--stopped">Ngừng chiếu</span>
 }
@@ -82,8 +80,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
 
   const queryParams = {
     title: searchTerm.trim() || undefined,
-    status: statusFilter !== 'ALL' && statusFilter !== 'HOT' ? statusFilter : undefined,
-    isHot: statusFilter === 'HOT' ? true : undefined,
+    status: statusFilter !== 'ALL' ? statusFilter : undefined,
     genreId: genreFilter !== 'ALL' ? genreFilter : undefined,
     page,
     limit: 10,
@@ -141,7 +138,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                 <article key={movieId(movie)} className="movie-card movie-card--catalog">
                   <div className="movie-card__poster-wrap">
                     <img src={movie.posterUrl || ''} alt={movie.title} className="movie-card__poster" />
-                    <StatusBadge status={movie.status} isHot={movie.isHot} />
+                    <StatusBadge status={movie.status} />
                   </div>
                   <div className="movie-card__body">
                     <h3>{movie.title}</h3>

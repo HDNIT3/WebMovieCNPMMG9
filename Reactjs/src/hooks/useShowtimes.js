@@ -35,7 +35,7 @@ export function useShowtimes(movieId, filters = {}) {
 
       const [showtimeResult, cinemaResult] = await Promise.all([
         getShowtimes(params),
-        getCinemasForMovie(movieId),
+        getCinemasForMovie(movieId).catch(() => []),
       ])
 
       setShowtimes(Array.isArray(showtimeResult?.items) ? showtimeResult.items : [])
