@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
+import { useAuth } from '../components/context/auth.context.jsx'
 
 const STATUS_FILTERS = [
   { value: 'ALL', label: 'Tất cả' },
@@ -70,6 +71,7 @@ function renderPaginationButtons(currentPage, totalPage, onPageChange) {
 }
 
 export default function MoviePage({ searchTerm = '', onOpenMovie }) {
+  const { isAdmin } = useAuth()
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [genreFilter, setGenreFilter] = useState('ALL')
   const [page, setPage] = useState(1)
@@ -104,7 +106,15 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
           ))}
         </div>
 
-        <div className="movie-toolbar__controls">
+        <div className="movie-toolbar__controls d-flex gap-3 align-items-center">
+          {isAdmin && (
+            <button 
+              className="btn btn-danger d-flex align-items-center gap-2"
+              onClick={() => alert('Tính năng Thêm phim mới đang được phát triển!')}
+            >
+              <i className="bi bi-plus-circle"></i> Thêm Phim
+            </button>
+          )}
           <label className="movie-select">
             <span>Thể loại</span>
             <select value={genreFilter} onChange={(event) => setGenreFilter(event.target.value)}>
@@ -147,9 +157,21 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                       <span>{formatDuration(movie.durationMinutes)}</span>
                       <span>{formatDate(movie.releaseDate)}</span>
                     </div>
-                    <button type="button" className="btn btn-outline-light btn-watch btn-watch--soft" onClick={() => onOpenMovie?.(movieId(movie))}>
-                      Xem chi tiết
-                    </button>
+                    <div className="d-flex gap-2 w-100">
+                      <button type="button" className="btn btn-outline-light btn-watch btn-watch--soft flex-grow-1" onClick={() => onOpenMovie?.(movieId(movie))}>
+                        Xem chi tiết
+                      </button>
+                      {isAdmin && (
+                        <>
+                          <button type="button" className="btn btn-outline-warning px-3" onClick={() => alert('Tính năng Sửa phim đang được phát triển!')} title="Sửa">
+                            <i className="bi bi-pencil-square"></i>
+                          </button>
+                          <button type="button" className="btn btn-outline-danger px-3" onClick={() => alert('Tính năng Xóa phim đang được phát triển!')} title="Xóa">
+                            <i className="bi bi-trash"></i>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}

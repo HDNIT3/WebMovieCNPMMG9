@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 import { useShowtimes } from '../hooks/useShowtimes.js'
+import { useAuth } from '../components/context/auth.context.jsx'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -80,6 +81,7 @@ function getTrailerEmbedUrl(url) {
 // ─── Showtime Section ─────────────────────────────────────────────────────────
 
 function ShowtimeSection({ movieId }) {
+  const { isAdmin, isStaff } = useAuth()
   const [selectedDate, setSelectedDate] = useState('')
   const { showtimes, isLoading, errorMessage } = useShowtimes(movieId)
 
@@ -114,10 +116,38 @@ function ShowtimeSection({ movieId }) {
     }
   }, [groupedShowtimes, selectedDate])
 
+  const groupedByDateAndAuditorium = useMemo(() => {
+    return visibleGroupedShowtimes.map(dateGroup => {
+      const audMap = new Map();
+      dateGroup.items.forEach(st => {
+        const audName = st.auditorium?.name || 'Phòng chưa xếp';
+        if (!audMap.has(audName)) audMap.set(audName, []);
+        audMap.get(audName).push(st);
+      });
+      return {
+        ...dateGroup,
+        auditoriums: Array.from(audMap.entries()).map(([name, showtimes]) => ({
+          name,
+          showtimes
+        }))
+      };
+    });
+  }, [visibleGroupedShowtimes]);
+
   return (
     <div className="card bg-dark border-secondary mt-5" style={{ borderRadius: '12px', overflow: 'hidden' }}>
       <div className="card-header border-secondary d-flex align-items-center justify-content-between gap-3 flex-wrap p-3">
-        <h5 className="mb-0 text-light" style={{ fontSize: '1.25rem' }}>🎬 Lịch Chiếu</h5>
+        <div className="d-flex align-items-center gap-3">
+          <h5 className="mb-0 text-light" style={{ fontSize: '1.25rem' }}>🎬 Lịch Chiếu</h5>
+          {(isAdmin || isStaff) && (
+            <button 
+              className="btn btn-sm btn-danger"
+              onClick={() => alert('Tính năng Thêm suất chiếu đang được phát triển!')}
+            >
+              <i className="bi bi-plus-circle"></i> Thêm Suất Chiếu
+            </button>
+          )}
+        </div>
         <div className="d-flex align-items-center gap-2 flex-wrap">
           <small className="text-secondary">Chọn ngày có suất chiếu:</small>
           <button
@@ -155,28 +185,39 @@ function ShowtimeSection({ movieId }) {
           </p>
         ) : (
           <div className="vstack gap-4">
-            {visibleGroupedShowtimes.map((group) => (
-              <div key={group.key}>
-                <div className="small fw-semibold text-secondary mb-3" style={{ fontSize: '1.1rem' }}>{group.label}</div>
-                <div className="row g-3">
-                  {group.items.map(st => (
-                    <div key={st._id} className="col-md-4">
-                      <div 
-                        className="border border-secondary rounded p-3 text-light bg-black" 
-                        style={{ cursor: 'pointer', transition: 'border-color 0.2s ease' }}
-                        onMouseOver={(e) => e.currentTarget.style.borderColor = '#dc3545'}
-                        onMouseOut={(e) => e.currentTarget.style.borderColor = '#6c757d'}
-                        onClick={() => alert(`Tính năng đặt vé cho suất chiếu đang được phát triển!`)}
-                      >
-                        <div className="fw-bold text-danger mb-1" style={{ fontSize: '1.2rem' }}>
-                          {formatTimeOnly(st.startTime)} - {st.endTime ? formatTimeOnly(st.endTime) : '--:--'}
-                        </div>
-                        <small className="text-secondary d-block mt-1">
-                          Phòng: <strong className="text-light">{st.auditorium?.name || '-'}</strong>
-                        </small>
-                        <div className="mt-3 text-warning small fw-semibold">
-                          Giá vé: {st.baseTicketPrice?.toLocaleString('vi-VN')}đ
-                        </div>
+            {groupedByDateAndAuditorium.map((group) => (
+              <div key={group.key} className="border border-secondary rounded p-4 bg-black">
+                <div className="fw-bold text-danger mb-3" style={{ fontSize: '1.25rem' }}>{group.label}</div>
+                <div className="vstack gap-4">
+                  {group.auditoriums.map(aud => (
+                    <div key={aud.name}>
+                      <div className="text-secondary fw-semibold mb-2">Phòng chiếu: <span className="text-light">{aud.name}</span></div>
+                      <div className="d-flex flex-wrap gap-3">
+                        {aud.showtimes.map(st => (
+                            <div
+                              key={st._id || st.id}
+                              className="border border-secondary rounded position-relative p-2"
+                              style={{ minWidth: '120px', backgroundColor: '#1a1d20' }}
+                            >
+                              <div 
+                                className="d-flex flex-column align-items-center justify-content-center"
+                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                onClick={() => alert(isAdmin || isStaff ? 'Mở popup sửa suất chiếu' : `Tính năng đặt vé cho suất chiếu lúc ${formatTimeOnly(st.startTime)} đang được phát triển!`)}
+                              >
+                                <span className="fw-bold text-light" style={{ fontSize: '1.2rem' }}>{formatTimeOnly(st.startTime)}</span>
+                                <small className="text-warning fw-semibold mt-1">
+                                  {st.baseTicketPrice ? `${st.baseTicketPrice.toLocaleString('vi-VN')}đ` : 'Đang cập nhật'}
+                                </small>
+                              </div>
+                              
+                              {(isAdmin || isStaff) && (
+                                <div className="d-flex justify-content-center gap-2 mt-2 pt-2 border-top border-secondary">
+                                  <button className="btn btn-sm btn-outline-warning py-0 px-2" onClick={(e) => { e.stopPropagation(); alert('Sửa suất chiếu'); }} title="Sửa"><i className="bi bi-pencil"></i></button>
+                                  <button className="btn btn-sm btn-outline-danger py-0 px-2" onClick={(e) => { e.stopPropagation(); alert('Xóa suất chiếu'); }} title="Xóa"><i className="bi bi-trash"></i></button>
+                                </div>
+                              )}
+                            </div>
+                        ))}
                       </div>
                     </div>
                   ))}

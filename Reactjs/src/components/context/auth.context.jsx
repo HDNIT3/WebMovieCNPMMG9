@@ -92,6 +92,8 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       isAuthenticated: Boolean(user),
+      isAdmin: user?.role === 'ADMIN',
+      isStaff: user?.role === 'STAFF',
       isBootstrapping,
       login,
       logout,
