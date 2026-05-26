@@ -12,9 +12,13 @@ const generateSeatsForAuditorium = async (req, res) => {
 
         let seatTypeId = req.body.seatTypeId;
         if (!seatTypeId) {
-            const defaultType = await SeatType.findOne();
+            let defaultType = await SeatType.findOne();
             if (!defaultType) {
-                return res.status(400).json({ success: false, message: 'No SeatType found. Please create one first.' });
+                defaultType = await SeatType.create({
+                    name: 'STANDARD',
+                    description: 'Ghế tiêu chuẩn',
+                    surchargeAmount: 0
+                });
             }
             seatTypeId = defaultType._id;
         }
