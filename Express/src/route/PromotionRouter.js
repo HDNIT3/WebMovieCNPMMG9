@@ -8,6 +8,7 @@ const { validateCreatePromotion, validateUpdatePromotion } = require('../middlew
 
 router.get('/', PromotionController.getPromotions);
 router.get('/:id', PromotionController.getPromotionById);
+router.post('/validate', jwtAuth, PromotionController.validatePromoCode);
 router.post('/', jwtAuth, adminAuth, validateCreatePromotion, PromotionController.createPromotion);
 router.put('/:id', jwtAuth, adminAuth, validateUpdatePromotion, PromotionController.updatePromotion);
 router.delete('/:id', jwtAuth, adminAuth, PromotionController.deletePromotion);

@@ -30,7 +30,8 @@ const OTP_LENGTH = 6
 
 export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, onResetSuccess }) {
   const [form, setForm] = useState(() => {
-    const params = new URLSearchParams(window.location.search)
+    const hashQuery = window.location.hash.split('?')[1] || ''
+    const params = new URLSearchParams(hashQuery || window.location.search)
     const emailParam = params.get('email')
     return { email: emailParam || '', otp: '', newPassword: '' }
   })

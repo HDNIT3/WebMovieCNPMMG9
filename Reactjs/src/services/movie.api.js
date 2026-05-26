@@ -112,7 +112,7 @@ export function getShowtimes(params = {}) {
 }
 
 export function getCinemasForMovie(movieId) {
-  return requestJson(`/showtimes/movie/${movieId}/cinemas`, { method: 'GET' })
+  return Promise.resolve([])
 }
 
 export function createShowtime(payload) {

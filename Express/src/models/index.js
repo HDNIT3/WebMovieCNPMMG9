@@ -8,6 +8,10 @@ const SeatType = require('./seatType');
 const Showtime = require('./showtime');
 const Promotion = require('./promotion');
 const Service = require('./service');
+const Booking = require('./booking');
+const Ticket = require('./ticket');
+const BookingExtra = require('./bookingExtra');
+const Payment = require('./payment');
 
 module.exports = {
   User,
@@ -20,5 +24,9 @@ module.exports = {
   Showtime,
   Promotion,
   Service,
+  Booking,
+  Ticket,
+  BookingExtra,
+  Payment,
 };
 

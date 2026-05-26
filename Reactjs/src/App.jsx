@@ -17,6 +17,9 @@ import ForgotPasswordPage from './pages/forgot-password.jsx'
 import ResetPasswordPage from './pages/reset-password.jsx'
 import UserProfilePage from './pages/userProfile.jsx'
 import AdminLayout from './components/layout/AdminLayout.jsx'
+import BookingPage from './pages/booking-flow.jsx'
+import MyTicketsPage from './pages/my-tickets.jsx'
+import BookingPaymentSim from './pages/booking-payment-sim.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -108,8 +111,13 @@ function AppShell() {
     return null
   }
 
-  const headerPath = page.startsWith('/movie/') ? '/movies' : page
-  const movieDetailId = page.startsWith('/movie/') ? page.replace('/movie/', '') : ''
+  const routePath = page.split('?')[0]
+  const headerPath = routePath.startsWith('/movie/') || routePath.startsWith('/booking/') ? '/movies' : routePath
+  const movieDetailId = routePath.startsWith('/movie/') ? routePath.replace('/movie/', '') : ''
+  const isBookingPage = routePath.startsWith('/booking/') && !routePath.startsWith('/booking/payment/')
+  const bookingShowtimeId = isBookingPage ? routePath.replace('/booking/', '') : ''
+  const isPaymentPage = routePath.startsWith('/booking/payment/')
+  const paymentBookingId = isPaymentPage ? routePath.replace('/booking/payment/', '') : ''
 
   if (isBootstrapping) {
     return (
@@ -126,7 +134,7 @@ function AppShell() {
     )
   }
 
-  const isAdminPage = page.startsWith('/admin') || page.startsWith('/staff')
+  const isAdminPage = routePath.startsWith('/admin') || routePath.startsWith('/staff')
 
   return (
     <div className={`app-shell ${isAdminPage ? 'app-shell--admin' : ''}`}>
@@ -143,7 +151,7 @@ function AppShell() {
         />
       )}
 
-      <main className={`app-main ${isAdminPage ? 'p-0 m-0 border-0' : ''} ${authPages.includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
+      <main className={`app-main ${isAdminPage ? 'p-0 m-0 border-0' : ''} ${authPages.includes(routePath) && !isAuthenticated ? 'app-main--login' : ''}`}>
         {flash.message ? (
           <div className="container-fluid px-3 px-lg-4 pt-3 pt-lg-0">
             <div className={`alert alert-${flash.variant} alert-modern mb-4`} role="alert">
@@ -152,7 +160,7 @@ function AppShell() {
           </div>
         ) : null}
 
-        {page === '/login' && !isAuthenticated ? (
+        {routePath === '/login' && !isAuthenticated ? (
           <LoginPage
             onBackHome={() => handleNavigatePage('/')}
             onLoginSuccess={handleLoginSuccess}
@@ -160,46 +168,67 @@ function AppShell() {
             onForgotPassword={() => handleNavigatePage('/forgot-password')}
             onRegisterClick={() => handleNavigatePage('/register')}
           />
-        ) : page === '/register' && !isAuthenticated ? (
+        ) : routePath === '/register' && !isAuthenticated ? (
           <RegisterPage
             onBackHome={() => handleNavigatePage('/')}
             onLoginClick={() => handleNavigatePage('/login')}
             onFlash={setFlashMessage}
             onRegisterSuccess={() => handleNavigatePage('/verify-otp')}
           />
-        ) : page === '/verify-otp' && !isAuthenticated ? (
+        ) : routePath === '/verify-otp' && !isAuthenticated ? (
           <VerifyOtpPage
             onVerifySuccess={() => handleNavigatePage('/login')}
             onBackRegister={() => handleNavigatePage('/register')}
             onFlash={setFlashMessage}
           />
-        ) : page === '/forgot-password' && !isAuthenticated ? (
+        ) : routePath === '/forgot-password' && !isAuthenticated ? (
           <ForgotPasswordPage
             onBackHome={() => handleNavigatePage('/')}
             onBackLogin={() => handleNavigatePage('/login')}
             onFlash={setFlashMessage}
             onSentOtp={handleForgotSent}
           />
-        ) : page === '/reset-password' && !isAuthenticated ? (
+        ) : routePath === '/reset-password' && !isAuthenticated ? (
           <ResetPasswordPage
             onBackForgot={() => handleNavigatePage('/forgot-password')}
             onBackLogin={() => handleNavigatePage('/login')}
             onFlash={setFlashMessage}
             onResetSuccess={() => handleNavigatePage('/login')}
           />
-        ) : page === '/user/profile' ? (
+        ) : routePath === '/user/profile' ? (
           renderRolePage()
-        ) : page === '/movies' ? (
+        ) : routePath === '/movies' ? (
           <MoviePage searchTerm={searchTerm} onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)} />
-        ) : page === '/promotions' ? (
+        ) : routePath === '/promotions' ? (
           <PromotionsPage />
-        ) : page === '/services' ? (
+        ) : routePath === '/services' ? (
           <ServicesPage />
-        ) : page.startsWith('/movie/') ? (
+        ) : routePath.startsWith('/movie/') ? (
           <MovieDetailPage
             movieId={movieDetailId}
             onBackMovies={() => handleNavigatePage('/movies')}
             onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)}
+          />
+        ) : routePath === '/my-tickets' ? (
+          !isAuthenticated ? (
+            <div className="container mt-5 text-center py-5 bg-white rounded-4 shadow-sm border border-light max-w-md mx-auto" style={{ maxWidth: '480px' }}>
+              <span className="fs-1 d-block mb-3">🔒</span>
+              <h5 className="fw-bold text-dark">Quyền truy cập riêng tư</h5>
+              <p className="text-secondary small mb-4">Vui lòng đăng nhập tài khoản để xem và quản lý danh sách vé của bạn.</p>
+              <button className="btn btn-danger px-4 rounded-3 py-2 fw-bold" onClick={() => handleNavigatePage('/login')}>Đăng nhập ngay</button>
+            </div>
+          ) : (
+            <MyTicketsPage onNavigate={handleNavigatePage} />
+          )
+        ) : isBookingPage ? (
+          <BookingPage
+            showtimeId={bookingShowtimeId}
+            onNavigate={handleNavigatePage}
+          />
+        ) : isPaymentPage ? (
+          <BookingPaymentSim
+            bookingId={paymentBookingId}
+            onNavigate={handleNavigatePage}
           />
         ) : isAdminPage ? (
           (!isAuthenticated) ? (

@@ -188,7 +188,9 @@ function ShowtimeSection({ movieId }) {
                               <div 
                                 className="d-flex flex-column align-items-center justify-content-center"
                                 style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                                onClick={() => alert(isAdmin || isStaff ? 'Mở popup sửa suất chiếu' : `Tính năng đặt vé cho suất chiếu lúc ${formatTimeOnly(st.startTime)} đang được phát triển!`)}
+                                onClick={() => {
+                                  window.location.hash = `#/booking/${st._id || st.id}`;
+                                }}
                               >
                                 <span className="fw-bold text-light" style={{ fontSize: '1.2rem' }}>{formatTimeOnly(st.startTime)}</span>
                                 <small className="text-warning fw-semibold mt-1">

@@ -151,7 +151,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                 </article>
               ))
             : movies.map((movie) => (
-                <article key={movieId(movie)} className="movie-card movie-card--catalog">
+                <article key={movieId(movie)} className="movie-card movie-card--catalog" style={{ cursor: 'pointer' }} onClick={() => onOpenMovie?.(movieId(movie))}>
                   <div className="movie-card__poster-wrap">
                     <img src={movie.posterUrl || ''} alt={movie.title} className="movie-card__poster" />
                     <StatusBadge status={movie.status} />
@@ -163,9 +163,9 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                       <span>{formatDuration(movie.durationMinutes)}</span>
                       <span>{formatDate(movie.releaseDate)}</span>
                     </div>
-                    <div className="d-flex gap-2 w-100">
+                    <div className="d-flex gap-2 w-100" onClick={(e) => e.stopPropagation()}>
                       <button type="button" className="btn btn-outline-light btn-watch btn-watch--soft flex-grow-1" onClick={() => onOpenMovie?.(movieId(movie))}>
-                        Xem chi tiết
+                        Đặt vé
                       </button>
                       {isAdmin && (
                         <>

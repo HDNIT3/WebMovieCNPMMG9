@@ -28,6 +28,9 @@ const initWebRoute = (app) => {
 
     app.use('/services', serviceRouter);
 
+    const bookingRouter = require('./BookingRouter');
+    app.use('/bookings', bookingRouter);
+
     app.use('/', router);
 };
 

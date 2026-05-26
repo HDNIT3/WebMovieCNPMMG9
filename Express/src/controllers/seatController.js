@@ -1,6 +1,9 @@
 const Seat = require('../models/seat');
 const Auditorium = require('../models/auditorium');
 const SeatType = require('../models/seatType');
+const Showtime = require('../models/showtime');
+const Ticket = require('../models/ticket');
+const Booking = require('../models/booking');
 
 const generateSeatsForAuditorium = async (req, res) => {
     try {
@@ -108,11 +111,70 @@ const deleteSeat = async (req, res) => {
     }
 };
 
+const getSeatsForShowtime = async (req, res) => {
+    try {
+        const { showtimeId } = req.params;
+        const showtime = await Showtime.findById(showtimeId);
+        if (!showtime) {
+            return res.status(404).json({ success: false, message: 'Showtime not found' });
+        }
+
+        const auditoriumId = showtime.auditorium;
+        
+        // Fetch all seats in this auditorium, sorted by rowIndex and columnIndex
+        const seats = await Seat.find({ auditorium: auditoriumId })
+            .sort({ rowIndex: 1, columnIndex: 1 })
+            .populate('seatType', 'name surchargeAmount');
+
+        // Fetch all active tickets for bookings of this showtime (exclude CANCELLED bookings)
+        const activeBookings = await Booking.find({ showtime: showtimeId, status: { $ne: 'CANCELLED' } }).distinct('_id');
+        
+        const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+        const activeTickets = await Ticket.find({
+            booking: { $in: activeBookings },
+            status: { $in: ['PAID', 'CHECKED_IN', 'LOCKED'] }
+        });
+
+        // Create a Map of seatId -> ticket status
+        const seatStatusMap = new Map();
+        activeTickets.forEach(ticket => {
+            // Check if ticket is locked and has expired (older than 10 mins)
+            if (ticket.status === 'LOCKED' && ticket.createdAt < tenMinutesAgo) {
+                // Expired lock, treat as AVAILABLE
+                return;
+            }
+            seatStatusMap.set(ticket.seat.toString(), ticket.status);
+        });
+
+        // Map seats and replace status field dynamically
+        const mappedSeats = seats.map(seat => {
+            const seatObj = seat.toObject ? seat.toObject() : seat;
+            const seatIdStr = seatObj._id.toString();
+            
+            let currentStatus = 'AVAILABLE';
+            if (seatStatusMap.has(seatIdStr)) {
+                const statusVal = seatStatusMap.get(seatIdStr);
+                currentStatus = (statusVal === 'PAID' || statusVal === 'CHECKED_IN') ? 'BOOKED' : statusVal;
+            }
+            
+            return {
+                ...seatObj,
+                status: currentStatus
+            };
+        });
+
+        return res.status(200).json({ success: true, data: mappedSeats });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 module.exports = {
     generateSeatsForAuditorium,
     getAllSeats,
     getSeatsByAuditorium,
     getSeatById,
     updateSeat,
-    deleteSeat
+    deleteSeat,
+    getSeatsForShowtime
 };
