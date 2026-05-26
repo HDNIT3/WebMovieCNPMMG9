@@ -7,6 +7,7 @@ export const seatApi = {
   }),
   getAllSeats: () => requestJson('/seats'),
   getSeatsByAuditorium: (auditoriumId) => requestJson(`/seats/auditorium/${auditoriumId}`),
+  getSeatsByShowtime: (showtimeId) => requestJson(`/seats/showtime/${showtimeId}`),
   getSeatById: (id) => requestJson(`/seats/${id}`),
   updateSeat: (id, data) => requestJson(`/seats/${id}`, {
     method: 'PUT',
