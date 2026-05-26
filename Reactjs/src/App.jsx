@@ -87,7 +87,7 @@ function AppShell() {
   }
 
   const renderRolePage = () => {
-    if (page === '/admin/profile') {
+    if (page === '/admin/profile' || page === '/staff/profile') {
       return (
         <UserProfilePage
           onFlash={setFlashMessage}
@@ -143,7 +143,7 @@ function AppShell() {
         />
       )}
 
-      <main className={`app-main ${authPages.includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
+      <main className={`app-main ${isAdminPage ? 'p-0 m-0 border-0' : ''} ${authPages.includes(page) && !isAuthenticated ? 'app-main--login' : ''}`}>
         {flash.message ? (
           <div className="container-fluid px-3 px-lg-4 pt-3 pt-lg-0">
             <div className={`alert alert-${flash.variant} alert-modern mb-4`} role="alert">

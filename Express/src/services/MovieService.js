@@ -186,6 +186,11 @@ const MovieService = {
     deleteMovie: async (movieId) => {
         const movie = await MovieService.getMovieById(movieId);
         await Movie.deleteOne({ _id: movie._id });
+        
+        // Cascade delete related showtimes
+        const Showtime = require('../models/showtime');
+        await Showtime.deleteMany({ movie: movie._id });
+        
         return movie;
     },
 };

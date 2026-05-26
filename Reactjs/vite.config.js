@@ -21,7 +21,10 @@ export default defineConfig(({ mode }) => {
         '/genres': proxyTarget,
         '/promotions': proxyTarget,
         '/services': proxyTarget,
-        '/showtimes': proxyTarget
+        '/showtimes': proxyTarget,
+        '/auditoriums': proxyTarget,
+        '/seats': proxyTarget,
+        '/seat-types': proxyTarget
       }
     }
   }

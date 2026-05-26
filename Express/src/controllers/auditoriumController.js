@@ -74,6 +74,9 @@ const deleteAuditorium = async (req, res) => {
         
         await Seat.deleteMany({ auditorium: req.params.id });
         
+        const Showtime = require('../models/showtime');
+        await Showtime.deleteMany({ auditorium: req.params.id });
+        
         return res.status(200).json({ success: true, message: 'Auditorium and its seats deleted successfully' });
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message });

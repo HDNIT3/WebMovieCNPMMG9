@@ -14,11 +14,37 @@ const ShowtimeService = {
   },
 
   _requireMovie: async (movieId) => {
-    const movie = await Movie.findById(movieId).select('_id').lean();
+    const movie = await Movie.findById(movieId).select('_id durationMinutes').lean();
     if (!movie) {
       const err = new Error('Không tìm thấy phim.');
       err.statusCode = 404;
       throw err;
+    }
+    return movie;
+  },
+
+  _checkOverlap: async (auditoriumId, newStart, newEnd, excludeShowtimeId = null) => {
+    const dayStart = new Date(newStart);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(newStart);
+    dayEnd.setHours(23, 59, 59, 999);
+    
+    const existingShowtimes = await Showtime.find({
+      auditorium: auditoriumId,
+      startTime: { $gte: dayStart, $lt: dayEnd }
+    }).populate('movie', 'durationMinutes').lean();
+    
+    for (const st of existingShowtimes) {
+      if (excludeShowtimeId && String(st._id) === String(excludeShowtimeId)) continue;
+      
+      const stStart = new Date(st.startTime);
+      const stEnd = st.endTime ? new Date(st.endTime) : new Date(stStart.getTime() + ((st.movie?.durationMinutes || 120) + 15) * 60000);
+      
+      if (newStart < stEnd && newEnd > stStart) {
+        const err = new Error('Phòng chiếu đã có lịch chiếu bị trùng lặp trong khoảng thời gian này.');
+        err.statusCode = 409;
+        throw err;
+      }
     }
   },
 
@@ -62,7 +88,7 @@ const ShowtimeService = {
   getShowtimes: async (query = {}) => {
     const filter = await ShowtimeService.buildFilter(query);
     const page = Math.max(Number.parseInt(query.page, 10) || 1, 1);
-    const limit = Math.min(Math.max(Number.parseInt(query.limit, 10) || 50, 1), 200);
+    const limit = Math.min(Math.max(Number.parseInt(query.limit, 10) || 50, 1), 2000);
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([
@@ -103,7 +129,7 @@ const ShowtimeService = {
 
   createShowtime: async (dto) => {
     ShowtimeService._requireValidId(dto.movie, 'Movie ID');
-    await ShowtimeService._requireMovie(dto.movie);
+    const movieDoc = await ShowtimeService._requireMovie(dto.movie);
     
     ShowtimeService._requireValidId(dto.auditorium, 'Auditorium ID');
     await ShowtimeService._requireAuditorium(dto.auditorium);
@@ -123,7 +149,12 @@ const ShowtimeService = {
         err.statusCode = 400;
         throw err;
       }
+    } else {
+      const duration = movieDoc.durationMinutes || 120;
+      endTime = new Date(startTime.getTime() + (duration + 15) * 60000);
     }
+    
+    await ShowtimeService._checkOverlap(dto.auditorium, startTime, endTime);
 
     const standardPrice = dto.baseTicketPrice || 50000;
 
@@ -165,6 +196,11 @@ const ShowtimeService = {
       const standardPrice = typeof dto.baseTicketPrice !== 'undefined' ? dto.baseTicketPrice : 50000;
       showtime.baseTicketPrice = pricingStrategyContext.getPrice(standardPrice, showtime.startTime);
     }
+
+    const currentMovieDoc = await Movie.findById(showtime.movie).select('durationMinutes').lean();
+    const duration = currentMovieDoc?.durationMinutes || 120;
+    const computedEnd = showtime.endTime ? new Date(showtime.endTime) : new Date(new Date(showtime.startTime).getTime() + (duration + 15) * 60000);
+    await ShowtimeService._checkOverlap(showtime.auditorium, new Date(showtime.startTime), computedEnd, showtime._id);
 
     await showtime.save();
     return ShowtimeService.getShowtimeById(showtime._id);

@@ -21,6 +21,8 @@ const initWebRoute = (app) => {
     app.use('/showtimes', showtimeRouter);
     app.use('/auditoriums', auditoriumRouter);
     app.use('/seats', seatRouter);
+    const seatTypeRouter = require('./SeatTypeRouter');
+    app.use('/seat-types', seatTypeRouter);
 
     app.use('/promotions', promotionRouter);
 

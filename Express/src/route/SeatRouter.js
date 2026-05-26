@@ -1,12 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const seatController = require('../controllers/seatController');
+const jwtAuth = require('../middleware/jwtAuth');
+const authorize = require('../middleware/RoleAuth');
 
-router.post('/generate/:auditoriumId', seatController.generateSeatsForAuditorium);
+router.post('/generate/:auditoriumId', jwtAuth, authorize(['ADMIN', 'STAFF']), seatController.generateSeatsForAuditorium);
 router.get('/', seatController.getAllSeats);
 router.get('/auditorium/:auditoriumId', seatController.getSeatsByAuditorium);
 router.get('/:id', seatController.getSeatById);
-router.put('/:id', seatController.updateSeat);
-router.delete('/:id', seatController.deleteSeat);
+router.put('/:id', jwtAuth, authorize(['ADMIN', 'STAFF']), seatController.updateSeat);
+router.delete('/:id', jwtAuth, authorize(['ADMIN', 'STAFF']), seatController.deleteSeat);
 
 module.exports = router;

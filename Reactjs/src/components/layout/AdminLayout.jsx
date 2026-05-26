@@ -4,6 +4,8 @@ import AdminDashboard from '../../pages/admin/AdminDashboard.jsx'
 import AdminMovies from '../../pages/admin/AdminMovies.jsx'
 import AdminShowtimes from '../../pages/admin/AdminShowtimes.jsx'
 import AdminAuditoriums from '../../pages/admin/AdminAuditoriums.jsx'
+import AdminGenres from '../../pages/admin/AdminGenres.jsx'
+import AdminSeatTypes from '../../pages/admin/AdminSeatTypes.jsx'
 import AdminUsers from '../../pages/admin/AdminUsers.jsx'
 import TicketCheck from '../../pages/admin/TicketCheck.jsx'
 import UserProfilePage from '../../pages/userProfile.jsx'
@@ -27,26 +29,41 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/admin/dashboard', label: 'Tổng quan', icon: '📊' },
       { to: '/admin/users', label: 'Quản lí người dùng', icon: '👥' },
       { to: '/admin/movies', label: 'Quản lý Phim', icon: '🎬' },
+      { to: '/admin/genres', label: 'Thể loại', icon: '🗂️' },
+      { to: '/admin/seat-types', label: 'Loại Ghế', icon: '💺' },
       { to: '/admin/auditoriums', label: 'Phòng Chiếu', icon: '🏛️' },
       { to: '/admin/showtimes', label: 'Lịch Chiếu', icon: '📅' },
     ]
   } else if (isStaff) {
     adminTabs = [
-      { to: '/admin/dashboard', label: 'Tổng quan', icon: '📊' },
+      { to: '/staff/dashboard', label: 'Tổng quan', icon: '📊' },
       { to: '/staff/check-ticket', label: 'Kiểm tra vé', icon: '🎟️' },
-      { to: '/admin/showtimes', label: 'Lịch Chiếu', icon: '📅' },
+      { to: '/staff/movies', label: 'Quản lý Phim', icon: '🎬' },
+      { to: '/staff/genres', label: 'Thể loại', icon: '🗂️' },
+      { to: '/staff/seat-types', label: 'Loại Ghế', icon: '💺' },
+      { to: '/staff/auditoriums', label: 'Phòng Chiếu', icon: '🏛️' },
+      { to: '/staff/showtimes', label: 'Lịch Chiếu', icon: '📅' },
     ]
   }
 
   const renderContent = () => {
     switch (activePage) {
-      case '/admin/dashboard': return <AdminDashboard />
+      case '/admin/dashboard':
+      case '/staff/dashboard': return <AdminDashboard />
       case '/admin/users': return <AdminUsers />
-      case '/admin/movies': return <AdminMovies />
-      case '/admin/auditoriums': return <AdminAuditoriums />
-      case '/admin/showtimes': return <AdminShowtimes />
+      case '/admin/movies':
+      case '/staff/movies': return <AdminMovies />
+      case '/admin/genres':
+      case '/staff/genres': return <AdminGenres />
+      case '/admin/seat-types':
+      case '/staff/seat-types': return <AdminSeatTypes />
+      case '/admin/auditoriums':
+      case '/staff/auditoriums': return <AdminAuditoriums />
+      case '/admin/showtimes':
+      case '/staff/showtimes': return <AdminShowtimes />
       case '/staff/check-ticket': return <TicketCheck />
-      case '/admin/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
+      case '/admin/profile':
+      case '/staff/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
       default: return <AdminDashboard />
     }
   }
@@ -75,7 +92,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
         <nav className="flex-grow-1 p-3">
           <ul className="nav flex-column gap-2">
             {adminTabs.map((item) => {
-              const isActive = activePage === item.to || (activePage.startsWith('/admin') && item.to === '/admin/dashboard' && activePage === '/admin')
+              const isActive = activePage === item.to || (activePage.startsWith('/admin') && item.to === '/admin/dashboard' && activePage === '/admin') || (activePage.startsWith('/staff') && item.to === '/staff/dashboard' && activePage === '/staff')
               return (
                 <li className="nav-item" key={item.to}>
                   <button
@@ -152,7 +169,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
                     type="button"
                     className="dropdown-item-custom text-dark"
                     onClick={() => {
-                      onNavigate('/admin/profile')
+                      onNavigate(isAdmin ? '/admin/profile' : '/staff/profile')
                       setProfileMenuOpen(false)
                     }}
                   >
@@ -181,7 +198,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
           </div>
         </header>
 
-        <main className="flex-grow-1 overflow-auto p-3 p-md-4" style={{ background: 'linear-gradient(180deg, #eef2ff 0%, #f8fafc 48%, #f1f5f9 100%)', overscrollBehavior: 'contain' }}>
+        <main className="flex-grow-1 overflow-auto p-3 p-md-4 d-flex flex-column" style={{ background: 'linear-gradient(180deg, #eef2ff 0%, #f8fafc 48%, #f1f5f9 100%)', overscrollBehavior: 'contain' }}>
           {renderContent()}
         </main>
       </div>
