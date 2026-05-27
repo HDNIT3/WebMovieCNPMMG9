@@ -17,7 +17,13 @@ const paymentSchema = new mongoose.Schema(
     },
     paytime: { 
       type: Date 
-    }
+    },
+      email: {
+        type: String
+      },
+      number: {
+        type: String // STK-NameNganHang
+      }
   },
   { timestamps: true, collection: 'payments' }
 );
