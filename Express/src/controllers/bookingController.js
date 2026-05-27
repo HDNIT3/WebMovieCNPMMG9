@@ -38,6 +38,16 @@ const BookingController = {
     }
   },
 
+  // 3.5. Refund booking
+  refundBooking: async (req, res) => {
+    try {
+      await BookingService.refundBooking(req);
+      return ok(res, null, 'Hoàn tiền đơn hàng thành công!');
+    } catch (e) {
+      return fail(res, e.message);
+    }
+  },
+
   // 4. Get booking details
   getBookingDetails: async (req, res) => {
     try {

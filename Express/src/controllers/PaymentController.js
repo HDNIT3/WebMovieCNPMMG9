@@ -19,11 +19,17 @@ const PaymentController = {
   vnpayCallback: async (req, res) => {
     try {
       const result = await PaymentService.handleVnpayCallback(req);
-      // Return minimal JSON: { bookingId, status }
-      return res.json({ bookingId: result.bookingId || null, status: result.status || 'FAILED', email: result.email || null, number: result.number || null, message: result.message || null });
+      const data = {
+        bookingId: result.bookingId || null,
+        status: result.status || 'FAILED',
+        email: result.email || null,
+        number: result.number || null,
+        message: result.message || null
+      };
+      return ok(res, data, result.message || 'Thanh toán qua VNPAY thành công');
     } catch (e) {
       const bookingId = req.query?.bookingId || req.body?.bookingId || null;
-      return res.json({ bookingId, status: 'FAILED', message: e.message });
+      return fail(res, e.message || 'Thanh toán qua VNPAY thất bại');
     }
   },
 
@@ -39,10 +45,17 @@ const PaymentController = {
   momoCallback: async (req, res) => {
     try {
       const result = await PaymentService.handleMomoReturn(req);
-      return res.json({ bookingId: result.bookingId || null, status: result.status || 'FAILED', email: result.email || null, number: result.number || null, message: result.message || null });
+      const data = {
+        bookingId: result.bookingId || null,
+        status: result.status || 'FAILED',
+        email: result.email || null,
+        number: result.number || null,
+        message: result.message || null
+      };
+      return ok(res, data, result.message || 'Thanh toán qua MOMO thành công');
     } catch (e) {
       const bookingId = req.query?.bookingId || req.body?.bookingId || null;
-      return res.json({ bookingId, status: 'FAILED', message: e.message });
+      return fail(res, e.message || 'Thanh toán qua MOMO thất bại');
     }
   }
 };

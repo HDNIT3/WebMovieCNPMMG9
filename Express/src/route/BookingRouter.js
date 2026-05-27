@@ -7,6 +7,7 @@ const authorize = require('../middleware/RoleAuth');
 router.post('/', jwtAuth, BookingController.createBooking);
 router.post('/:bookingId/pay', jwtAuth, BookingController.payBooking);
 router.post('/:bookingId/cancel', jwtAuth, BookingController.cancelBooking);
+router.post('/:bookingId/refund', jwtAuth, BookingController.refundBooking);
 router.get('/my', jwtAuth, BookingController.getMyBookings);
 router.get('/all', jwtAuth, authorize(['ADMIN', 'STAFF']), BookingController.getAllBookings);
 router.get('/staff-activity', jwtAuth, authorize(['ADMIN', 'STAFF']), BookingController.getStaffActivity);
