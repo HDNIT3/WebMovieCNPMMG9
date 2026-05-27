@@ -56,6 +56,32 @@ function buildCallbackPayload({ bookingId, status, email = null, stk = null, ten
   return { bookingId: bookingId || null, status, email, stk, tenBank, message };
 }
 
+async function autoCancelBooking(bookingId) {
+  if (!bookingId) return;
+  try {
+    const Booking = require('../models/booking');
+    const Ticket = require('../models/ticket');
+    const Promotion = require('../models/promotion');
+
+    const booking = await Booking.findById(bookingId);
+    if (booking && booking.status === 'PENDING') {
+      booking.status = 'CANCELLED';
+      await booking.save();
+
+      await Ticket.updateMany({ booking: bookingId }, { status: 'CANCELLED' });
+
+      // Restore promotion quantity if used
+      const firstTicket = await Ticket.findOne({ booking: bookingId });
+      if (firstTicket && firstTicket.promotion?.promotionId) {
+        await Promotion.findByIdAndUpdate(firstTicket.promotion.promotionId, { $inc: { quantity: 1 } });
+      }
+      console.log(`[AutoCancel] Successfully auto cancelled booking ${bookingId} on failed/cancelled payment callback.`);
+    }
+  } catch (err) {
+    console.error(`[AutoCancel] Error auto cancelling booking ${bookingId}:`, err);
+  }
+}
+
 function postJson(url, payload) {
   return new Promise((resolve, reject) => {
     const data = JSON.stringify(payload);
@@ -256,6 +282,10 @@ const PaymentService = {
       });
     }
 
+    if (bookingId) {
+      await autoCancelBooking(bookingId);
+    }
+
     return buildCallbackPayload({
       bookingId,
       status: 'FAILED',
@@ -278,6 +308,10 @@ const PaymentService = {
       return buildCallbackPayload({ bookingId, status: 'PAID', email, stk, tenBank, message: 'Thanh toán thành công' });
     }
 
+    if (bookingId) {
+      await autoCancelBooking(bookingId);
+    }
+
     return buildCallbackPayload({
       bookingId,
       status: 'FAILED',
@@ -298,6 +332,10 @@ const PaymentService = {
 
     if (resultCode === 0) {
       return buildCallbackPayload({ bookingId, status: 'PAID', email, stk, tenBank, message: 'Thanh toán thành công' });
+    }
+
+    if (bookingId) {
+      await autoCancelBooking(bookingId);
     }
 
     return buildCallbackPayload({

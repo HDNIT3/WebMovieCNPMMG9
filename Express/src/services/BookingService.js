@@ -35,7 +35,7 @@ const BookingService = {
     if (!showtime) throwError('Không tìm thấy suất chiếu.');
 
     // Check seat conflicts (excluding locks older than 10 minutes)
-    const activeBookings = await Booking.find({ showtime: showtimeId, status: { $ne: 'CANCELLED' } }).distinct('_id');
+    const activeBookings = await Booking.find({ showtime: showtimeId, status: { $nin: ['CANCELLED', 'REFUNDED'] } }).distinct('_id');
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
     const conflictedTickets = await Ticket.find({
       booking: { $in: activeBookings },
@@ -210,7 +210,14 @@ const BookingService = {
 
     const booking = await Booking.findById(bookingId);
     if (!booking) throwError('Không tìm thấy đơn hàng.');
-    if (booking.status === 'PAID') throwError('Đơn hàng này đã được thanh toán trước đó.');
+    if (booking.status === 'PAID') {
+      return await Booking.findById(bookingId)
+        .populate({ path: 'showtime', populate: [{ path: 'movie' }, { path: 'auditorium' }] })
+        .populate({ path: 'tickets', populate: { path: 'seat', populate: { path: 'seatType' } } })
+        .populate({ path: 'bookingExtras', populate: { path: 'service' } })
+        .populate('payment')
+        .populate('user');
+    }
     if (booking.status === 'CANCELLED') throwError('Không thể thanh toán đơn hàng đã bị hủy.');
 
     booking.status = 'PAID';
@@ -273,6 +280,37 @@ const BookingService = {
     }
 
     return null; // controller will send ok(null, ...)
+  },
+
+  // 3.5. Refund booking (release seats and mark status as REFUNDED)
+  async refundBooking(req) {
+    const { bookingId } = req.params;
+    const booking = await Booking.findById(bookingId);
+    if (!booking) throwError('Không tìm thấy đơn hàng.');
+    if (booking.status !== 'PAID') throwError('Chỉ có thể hoàn tiền cho đơn hàng đã thanh toán.');
+
+    // Ensure refund is requested at least 12 hours before showtime starts
+    const showtime = await Showtime.findById(booking.showtime);
+    if (showtime) {
+      const twelveHoursInMs = 12 * 60 * 60 * 1000;
+      const timeDiff = new Date(showtime.startTime).getTime() - Date.now();
+      if (timeDiff < twelveHoursInMs) {
+        throwError('Chỉ có thể hoàn tiền trước khi suất chiếu bắt đầu ít nhất 12 tiếng.');
+      }
+    }
+
+    booking.status = 'REFUNDED';
+    await booking.save();
+
+    await Ticket.updateMany({ booking: bookingId }, { status: 'REFUNDED' });
+
+    // Restore promotion quantity if used
+    const firstTicket = await Ticket.findOne({ booking: bookingId });
+    if (firstTicket && firstTicket.promotion?.promotionId) {
+      await Promotion.findByIdAndUpdate(firstTicket.promotion.promotionId, { $inc: { quantity: 1 } });
+    }
+
+    return null;
   },
 
   // 4. Get booking details
@@ -341,12 +379,14 @@ const BookingService = {
       .populate('user', 'name email')
       .populate({ path: 'showtime', populate: { path: 'movie' } });
     if (!booking) throwError('Không tìm thấy đơn đặt vé tương ứng.');
+    if (booking.status === 'REFUNDED') throwError('Đơn hàng này đã hoàn tiền (REFUNDED). Vé không còn hiệu lực.');
     if (booking.status !== 'PAID') throwError(`Đơn hàng này đang ở trạng thái "${booking.status}", chưa được thanh toán thành công.`);
     if (ticket.status === 'CHECKED_IN') {
       const fmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(ticket.checkedInAt);
       throwError(`Vé này đã được soát cổng trước đó vào lúc ${fmt}. Không thể tái sử dụng!`);
     }
     if (ticket.status === 'CANCELLED') throwError('Vé này đã bị hủy bỏ trước đó.');
+    if (ticket.status === 'REFUNDED') throwError('Vé này đã được hoàn tiền trước đó.');
 
     // Mark as checked in and refresh QR
     ticket.status = 'CHECKED_IN';

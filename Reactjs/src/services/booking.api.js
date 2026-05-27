@@ -16,6 +16,9 @@ export const bookingApi = {
   cancelBooking: (bookingId) => requestJson(`/bookings/${bookingId}/cancel`, {
     method: 'POST',
   }),
+  refundBooking: (bookingId) => requestJson(`/bookings/${bookingId}/refund`, {
+    method: 'POST',
+  }),
   getBookingDetails: (bookingId) => requestJson(`/bookings/${bookingId}`),
   getMyBookings: () => requestJson('/bookings/my'),
   getAllBookings: () => requestJson('/bookings/all'),

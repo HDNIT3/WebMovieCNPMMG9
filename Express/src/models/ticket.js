@@ -20,7 +20,7 @@ const ticketSchema = new mongoose.Schema(
     },
     status: { 
       type: String, 
-      enum: ['LOCKED', 'PAID', 'CHECKED_IN', 'CANCELLED'], 
+      enum: ['LOCKED', 'PAID', 'CHECKED_IN', 'CANCELLED', 'REFUNDED'], 
       default: 'LOCKED' 
     },
     qrCodeUrl: { 

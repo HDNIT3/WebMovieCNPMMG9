@@ -19,7 +19,7 @@ import UserProfilePage from './pages/userProfile.jsx'
 import AdminLayout from './components/layout/AdminLayout.jsx'
 import BookingPage from './pages/booking-flow.jsx'
 import MyTicketsPage from './pages/my-tickets.jsx'
-import BookingPaymentSim from './pages/booking-payment-sim.jsx'
+import BookingResultPage from './pages/booking-result.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -48,6 +48,14 @@ function AppShell() {
       setFlash({ message: '', variant: 'info' })
     }, 4000)
   }
+
+  useEffect(() => {
+    const path = window.location.pathname
+    if (path.startsWith('/api/payment/')) {
+      const search = window.location.search
+      window.location.href = `/#/booking/result${search}`
+    }
+  }, [])
 
   useEffect(() => {
     const handleRouteChange = () => {
@@ -114,10 +122,9 @@ function AppShell() {
   const routePath = page.split('?')[0]
   const headerPath = routePath.startsWith('/movie/') || routePath.startsWith('/booking/') ? '/movies' : routePath
   const movieDetailId = routePath.startsWith('/movie/') ? routePath.replace('/movie/', '') : ''
-  const isBookingPage = routePath.startsWith('/booking/') && !routePath.startsWith('/booking/payment/')
+  const isBookingPage = routePath.startsWith('/booking/') && !routePath.startsWith('/booking/result')
   const bookingShowtimeId = isBookingPage ? routePath.replace('/booking/', '') : ''
-  const isPaymentPage = routePath.startsWith('/booking/payment/')
-  const paymentBookingId = isPaymentPage ? routePath.replace('/booking/payment/', '') : ''
+  const isResultPage = routePath.startsWith('/booking/result')
 
   if (isBootstrapping) {
     return (
@@ -225,9 +232,8 @@ function AppShell() {
             showtimeId={bookingShowtimeId}
             onNavigate={handleNavigatePage}
           />
-        ) : isPaymentPage ? (
-          <BookingPaymentSim
-            bookingId={paymentBookingId}
+        ) : isResultPage ? (
+          <BookingResultPage
             onNavigate={handleNavigatePage}
           />
         ) : isAdminPage ? (
