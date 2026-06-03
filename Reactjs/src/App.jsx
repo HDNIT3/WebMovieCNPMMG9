@@ -20,6 +20,7 @@ import AdminLayout from './components/layout/AdminLayout.jsx'
 import BookingPage from './pages/booking-flow.jsx'
 import MyTicketsPage from './pages/my-tickets.jsx'
 import BookingResultPage from './pages/booking-result.jsx'
+import ToastContainer from './components/layout/ToastContainer.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -268,6 +269,7 @@ export default function App() {
     <Provider store={store}>
       <AuthProvider>
         <AppShell />
+        <ToastContainer />
       </AuthProvider>
     </Provider>
   )

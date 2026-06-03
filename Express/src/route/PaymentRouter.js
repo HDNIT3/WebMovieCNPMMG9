@@ -12,5 +12,11 @@ router.post('/momo/ipn', PaymentController.momoIpn); // server-to-server notific
 router.get('/momo/callback', PaymentController.momoCallback); // redirect/return
 router.post('/momo/callback', PaymentController.momoCallback); // redirect/return
 
+// Admin: lấy danh sách thanh toán
+router.get('/list', jwtAuth, PaymentController.getPayments);
+router.get('/list/:id', jwtAuth, PaymentController.getPaymentById);
+
 module.exports = router;
+
+
 

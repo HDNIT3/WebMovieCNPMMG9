@@ -19,3 +19,25 @@ export function getPromotions(params = {}) {
   return requestJson(`/promotions${buildQuery(params)}`, { method: 'GET' })
 }
 
+export function getPromotionById(id) {
+  return requestJson(`/promotions/${id}`, { method: 'GET' })
+}
+
+export function createPromotion(payload) {
+  return requestJson('/promotions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePromotion(id, payload) {
+  return requestJson(`/promotions/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deletePromotion(id) {
+  return requestJson(`/promotions/${id}`, { method: 'DELETE' })
+}
+

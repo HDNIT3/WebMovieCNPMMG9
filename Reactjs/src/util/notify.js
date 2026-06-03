@@ -1,8 +1,21 @@
+function dispatch(type, message) {
+  window.dispatchEvent(
+    new CustomEvent('app:toast', { detail: { type, message, id: Date.now() + Math.random() } })
+  )
+}
+
 export function notifySuccess(message) {
-  // Replace with a better toast library if needed later
-  alert(message);
+  dispatch('success', message)
 }
 
 export function notifyError(message) {
-  alert(message);
+  dispatch('error', message)
+}
+
+export function notifyInfo(message) {
+  dispatch('info', message)
+}
+
+export function notifyWarning(message) {
+  dispatch('warning', message)
 }

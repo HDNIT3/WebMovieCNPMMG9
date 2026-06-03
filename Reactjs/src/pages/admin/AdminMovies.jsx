@@ -4,6 +4,7 @@ import { buildMovieFromForm } from '../../util/movieBuilder'
 import { createGenreOptions, getGenreLabels } from '../../util/genreFactory'
 import { movieEventBus } from '../../util/movieEventBus'
 import { notifySuccess, notifyError } from '../../util/notify'
+import ImageUploadField from '../../components/layout/ImageUploadField'
 
 const MOVIE_STATUS_OPTIONS = [
   { value: 'NOW_SHOWING', label: 'Đang chiếu' },
@@ -739,12 +740,15 @@ function AdminMovies() {
                       </select>
                     </div>
                     <div className="col-md-6">
-                      <label className="form-label">URL Poster</label>
-                      <input
-                        className="form-control"
+                      <ImageUploadField
+                        label="Poster"
                         value={form.posterUrl}
-                        onChange={handleInput('posterUrl')}
+                        onChange={(url) => {
+                          setForm((prev) => ({ ...prev, posterUrl: url }))
+                          setPosterPreviewFailed(false)
+                        }}
                         placeholder="https://..."
+                        previewHeight={160}
                       />
                     </div>
                     <div className="col-md-6">
@@ -821,20 +825,7 @@ function AdminMovies() {
                     </div>
                   )}
 
-                  {form.posterUrl && !posterPreviewFailed && (
-                    <div className="mt-3">
-                      <label className="form-label small text-secondary">Bản xem trước Poster</label>
-                      <div>
-                        <img
-                          src={form.posterUrl}
-                          alt="Poster Preview"
-                          className="rounded border object-fit-cover"
-                          style={{ width: 140, height: 200 }}
-                          onError={() => setPosterPreviewFailed(true)}
-                        />
-                      </div>
-                    </div>
-                  )}
+
                 </div>
 
                 <div className="modal-footer">

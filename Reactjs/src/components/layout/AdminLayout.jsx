@@ -9,6 +9,9 @@ import AdminSeatTypes from '../../pages/admin/AdminSeatTypes.jsx'
 import AdminUsers from '../../pages/admin/AdminUsers.jsx'
 import TicketCheck from '../../pages/admin/TicketCheck.jsx'
 import UserProfilePage from '../../pages/userProfile.jsx'
+import AdminServices from '../../pages/admin/AdminServices.jsx'
+import AdminPromotions from '../../pages/admin/AdminPromotions.jsx'
+import AdminPayments from '../../pages/admin/AdminPayments.jsx'
 
 export default function AdminLayout({ activePage, onNavigate }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
@@ -33,6 +36,9 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/admin/seat-types', label: 'Loại Ghế', icon: '💺' },
       { to: '/admin/auditoriums', label: 'Phòng Chiếu', icon: '🏛️' },
       { to: '/admin/showtimes', label: 'Lịch Chiếu', icon: '📅' },
+      { to: '/admin/services', label: 'Dịch vụ', icon: '🍿' },
+      { to: '/admin/promotions', label: 'Khuyến mãi', icon: '🎁' },
+      { to: '/admin/payments', label: 'Thanh toán', icon: '💳' },
     ]
   } else if (isStaff) {
     adminTabs = [
@@ -43,6 +49,9 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/staff/seat-types', label: 'Loại Ghế', icon: '💺' },
       { to: '/staff/auditoriums', label: 'Phòng Chiếu', icon: '🏛️' },
       { to: '/staff/showtimes', label: 'Lịch Chiếu', icon: '📅' },
+      { to: '/staff/services', label: 'Dịch vụ', icon: '🍿' },
+      { to: '/staff/promotions', label: 'Khuyến mãi', icon: '🎁' },
+      { to: '/staff/payments', label: 'Thanh toán', icon: '💳' },
     ]
   }
 
@@ -62,6 +71,12 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/admin/showtimes':
       case '/staff/showtimes': return <AdminShowtimes />
       case '/staff/check-ticket': return <TicketCheck />
+      case '/admin/services':
+      case '/staff/services': return <AdminServices />
+      case '/admin/promotions':
+      case '/staff/promotions': return <AdminPromotions />
+      case '/admin/payments':
+      case '/staff/payments': return <AdminPayments />
       case '/admin/profile':
       case '/staff/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
       default: return <AdminDashboard />
