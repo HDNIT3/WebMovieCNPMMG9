@@ -110,6 +110,18 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
                   >
                     Vé của tôi 🎟️
                   </button>
+                  {!isManager && (
+                    <button
+                      type="button"
+                      className="dropdown-item-custom"
+                      onClick={() => {
+                        onNavigateHome('/user/points')
+                        setProfileMenuOpen(false)
+                      }}
+                    >
+                      Điểm tích lũy ⭐
+                    </button>
+                  )}
                   <button type="button" className="dropdown-item-custom" onClick={() => onFlash('Danh sách phim đã xem sẽ được mở rộng ở module khác.', 'info')}>
                     Phim đã xem
                   </button>

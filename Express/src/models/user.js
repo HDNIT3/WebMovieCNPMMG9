@@ -14,7 +14,8 @@ const userSchema = new mongoose.Schema(
     image:       { type: String },
     role:        { type: String, enum: ['USER', 'ADMIN', 'STAFF'], default: 'USER' },
     positionId:  { type: String },
-    status:      { type: String, enum: ['PENDING', 'ACTIVE', 'INACTIVE'], default: 'PENDING' }
+    status:        { type: String, enum: ['PENDING', 'ACTIVE', 'INACTIVE'], default: 'PENDING' },
+    loyaltyPoints: { type: Number, default: 0 }
   },
   {
     timestamps: true,

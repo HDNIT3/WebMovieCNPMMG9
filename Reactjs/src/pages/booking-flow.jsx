@@ -5,6 +5,7 @@ import { seatApi } from '../services/seat.api.js'
 import { getServices } from '../services/service.api.js'
 import { bookingApi } from '../services/booking.api.js'
 import { paymentApi } from '../services/payment.api.js'
+import { pointApi } from '../services/point.api.js'
 
 import SeatSelection from '../components/booking/SeatSelection.jsx'
 import ServiceConcessions from '../components/booking/ServiceConcessions.jsx'
@@ -41,6 +42,10 @@ export default function BookingPage({ showtimeId, onNavigate }) {
   const [bookingLoading, setBookingLoading] = useState(false)
   const [error, setError] = useState('')
   const [showConfirmModal, setShowConfirmModal] = useState(false)
+
+  // Point redemption state
+  const [pointBalance, setPointBalance] = useState(null)   // { totalPoints, maxRedeemPoints, maxRedeemVnd, pointValueVnd }
+  const [usePoints, setUsePoints] = useState(false)        // user có toggle dùng điểm không
 
   // 1. Load Showtime, Seat Map, and Concessions
   useEffect(() => {
@@ -159,7 +164,13 @@ export default function BookingPage({ showtimeId, onNavigate }) {
     return appliedPromo.discountAmount
   }, [appliedPromo])
 
-  const grandTotal = Math.max(subtotal - discountAmount, 0)
+  // Giảm từ điểm: mỗi điểm = 1.000 đ, tối đa 50 điểm/lần
+  const pointDiscountAmount = useMemo(() => {
+    if (!usePoints || !pointBalance || (isAdmin || isStaff)) return 0
+    return pointBalance.maxRedeemVnd || 0
+  }, [usePoints, pointBalance, isAdmin, isStaff])
+
+  const grandTotal = Math.max(subtotal - discountAmount - pointDiscountAmount, 0)
 
   // 5. Promo code verification
   const handleApplyPromo = async () => {
@@ -222,7 +233,9 @@ export default function BookingPage({ showtimeId, onNavigate }) {
         bookingSource: isCounter ? 'COUNTER' : 'ONLINE',
         customerName: isCounter ? counterCustomerName : undefined,
         customerPhone: isCounter ? counterCustomerPhone : undefined,
-        customerEmail: isCounter ? counterCustomerEmail : undefined
+        customerEmail: isCounter ? counterCustomerEmail : undefined,
+        // Truyền số điểm muốn dùng (chỉ online)
+        usePoints: (!isCounter && usePoints && pointBalance) ? pointBalance.maxRedeemPoints : 0
       })
 
       if (res && res._id) {
@@ -357,6 +370,11 @@ export default function BookingPage({ showtimeId, onNavigate }) {
                 counterCustomerEmail={counterCustomerEmail}
                 setCounterCustomerEmail={setCounterCustomerEmail}
                 bookingLoading={bookingLoading}
+                // Điểm tích lũy
+                pointBalance={pointBalance}
+                setPointBalance={setPointBalance}
+                usePoints={usePoints}
+                setUsePoints={setUsePoints}
               />
             )}
           </div>
@@ -376,6 +394,7 @@ export default function BookingPage({ showtimeId, onNavigate }) {
             concessionsPrice={concessionsPrice}
             appliedPromo={appliedPromo}
             discountAmount={discountAmount}
+            pointDiscountAmount={pointDiscountAmount}
             grandTotal={grandTotal}
             bookingLoading={bookingLoading}
             isAdmin={isAdmin}

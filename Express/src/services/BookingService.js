@@ -11,6 +11,7 @@ const Seat = require('../models/seat');
 const Service = require('../models/service');
 const Promotion = require('../models/promotion');
 const QRCode = require('qrcode');
+const PointService = require('./PointService');
 
 // Helper for error handling – service methods throw Error with meaningful message.
 function throwError(message) {
@@ -20,7 +21,7 @@ function throwError(message) {
 const BookingService = {
   // 1. Create a new booking (holds seats for 10 minutes)
   async createBooking(req) {
-    const { showtimeId, seatIds, services, promoCode, paymentMethod, bookingSource, customerName, customerPhone, customerEmail } = req.body;
+    const { showtimeId, seatIds, services, promoCode, paymentMethod, bookingSource, customerName, customerPhone, customerEmail, usePoints } = req.body;
     const userId = req.user.id;
     const userRole = req.user.role;
 
@@ -120,23 +121,40 @@ const BookingService = {
 
     const finalTotalAmount = Math.max(subtotal - discountAmount, 0);
 
-    const isPaidCounter = actualSource === 'COUNTER' && paymentMethod === 'CASH';
+    // Point redemption (chỉ dành cho ONLINE user, không dành cho quầy)
+    const isCounter = actualSource === 'COUNTER' && paymentMethod === 'CASH';
+    let pointDiscountAmount = 0;
+    let pointsToRedeem = 0;
+    if (!isCounter && usePoints && Number(usePoints) > 0) {
+      const MAX_POINTS = 50;
+      const POINT_VALUE = 1000;
+      const User = require('../models/user');
+      const userDoc = await User.findById(userId).select('loyaltyPoints');
+      const availablePoints = userDoc?.loyaltyPoints || 0;
+      pointsToRedeem = Math.min(Math.floor(Number(usePoints)), availablePoints, MAX_POINTS);
+      pointDiscountAmount = pointsToRedeem * POINT_VALUE;
+    }
+
+    const grandTotalAmount = Math.max(finalTotalAmount - pointDiscountAmount, 0);
+
+    const isPaidCounter = isCounter;
 
     // Create booking document
     const booking = new Booking({
       user: actualSource === 'ONLINE' ? userId : null,
       showtime: showtimeId,
-      totalAmount: finalTotalAmount,
+      totalAmount: grandTotalAmount,
       status: isPaidCounter ? 'PAID' : 'PENDING',
       bookingSource: actualSource,
       createdBy: userId,
+      pointsUsed: pointsToRedeem,
       customerName: actualSource === 'COUNTER' ? customerName : undefined,
       customerPhone: actualSource === 'COUNTER' ? customerPhone : undefined,
       customerEmail: actualSource === 'COUNTER' ? customerEmail : undefined
     });
     await booking.save();
 
-    const discountPerTicket = seatIds.length > 0 ? discountAmount / seatIds.length : 0;
+    const discountPerTicket = seatIds.length > 0 ? (discountAmount + pointDiscountAmount) / seatIds.length : 0;
 
     // Create tickets with QR codes (initially LOCKED or PAID)
     const ticketDocs = [];
@@ -185,6 +203,15 @@ const BookingService = {
     }
     
     await booking.save();
+
+    // Trừ điểm nếu user chọn dùng điểm (chỉ online)
+    if (!isPaidCounter && pointsToRedeem > 0) {
+      try {
+        await PointService.redeemPoints(userId, pointsToRedeem);
+      } catch (pointErr) {
+        console.warn('[PointService] Lỗi trừ điểm:', pointErr.message);
+      }
+    }
 
     // Populate for response
     const populatedBooking = await Booking.findById(booking._id)
@@ -279,6 +306,15 @@ const BookingService = {
       await Promotion.findByIdAndUpdate(firstTicket.promotion.promotionId, { $inc: { quantity: 1 } });
     }
 
+    // Hoàn điểm tích lũy nếu user đã dùng điểm
+    if (booking.user && booking.pointsUsed > 0) {
+      try {
+        await PointService.restorePoints(booking.user.toString(), booking.pointsUsed);
+      } catch (pointErr) {
+        console.warn('[PointService] Lỗi hoàn điểm khi hủy booking:', pointErr.message);
+      }
+    }
+
     return null; // controller will send ok(null, ...)
   },
 
@@ -308,6 +344,15 @@ const BookingService = {
     const firstTicket = await Ticket.findOne({ booking: bookingId });
     if (firstTicket && firstTicket.promotion?.promotionId) {
       await Promotion.findByIdAndUpdate(firstTicket.promotion.promotionId, { $inc: { quantity: 1 } });
+    }
+
+    // Hoàn điểm tích lũy nếu user đã dùng điểm
+    if (booking.user && booking.pointsUsed > 0) {
+      try {
+        await PointService.restorePoints(booking.user.toString(), booking.pointsUsed);
+      } catch (pointErr) {
+        console.warn('[PointService] Lỗi hoàn điểm khi refund booking:', pointErr.message);
+      }
     }
 
     return null;

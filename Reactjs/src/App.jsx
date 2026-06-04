@@ -21,6 +21,7 @@ import BookingPage from './pages/booking-flow.jsx'
 import MyTicketsPage from './pages/my-tickets.jsx'
 import BookingResultPage from './pages/booking-result.jsx'
 import ToastContainer from './components/layout/ToastContainer.jsx'
+import UserPoints from './pages/UserPoints.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -205,6 +206,17 @@ function AppShell() {
           />
         ) : routePath === '/user/profile' ? (
           renderRolePage()
+        ) : routePath === '/user/points' ? (
+          !isAuthenticated ? (
+            <div className="container mt-5 text-center py-5 bg-white rounded-4 shadow-sm border border-light max-w-md mx-auto" style={{ maxWidth: '480px' }}>
+              <span className="fs-1 d-block mb-3">🔒</span>
+              <h5 className="fw-bold text-dark">Yêu cầu đăng nhập</h5>
+              <p className="text-secondary small mb-4">Vui lòng đăng nhập để xem điểm tích lũy của bạn.</p>
+              <button className="btn btn-danger px-4 rounded-3 py-2 fw-bold" onClick={() => handleNavigatePage('/login')}>Đăng nhập ngay</button>
+            </div>
+          ) : (
+            <UserPoints />
+          )
         ) : routePath === '/movies' ? (
           <MoviePage searchTerm={searchTerm} onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)} />
         ) : routePath === '/promotions' ? (

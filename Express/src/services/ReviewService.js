@@ -3,6 +3,7 @@ const Review = require('../models/review');
 const Booking = require('../models/booking');
 const Ticket = require('../models/ticket');
 const Movie = require('../models/movie');
+const PointService = require('./PointService');
 
 function throwError(message, statusCode = 400) {
   const error = new Error(message);
@@ -75,6 +76,18 @@ const ReviewService = {
     });
 
     await review.save();
+
+    // Tích điểm lần đầu đánh giá phim - bọc try/catch để review không bị ảnh hưởng nếu lỗi điểm
+    try {
+      await PointService.awardFirstReviewPoints(
+        userId,
+        showtime.movie._id,
+        showtime.movie.title || '',
+        showtime._id
+      );
+    } catch (pointErr) {
+      console.warn('[PointService] Lỗi tích điểm (review vẫn thành công):', pointErr.message);
+    }
 
     return await Review.findById(review._id)
       .populate('user', 'username firstName lastName image')

@@ -63,6 +63,11 @@ const bookingSchema = new mongoose.Schema(
       default: 'PENDING',
       index: true
     },
+    // Số điểm tích lũy đã dùng cho đơn này (để hoàn lại khi hủy)
+    pointsUsed: {
+      type: Number,
+      default: 0
+    },
   },
   { timestamps: true, collection: 'bookings' }
 );

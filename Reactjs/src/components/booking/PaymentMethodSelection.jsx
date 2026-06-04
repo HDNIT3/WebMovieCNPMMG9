@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+import { pointApi } from '../../services/point.api.js'
 
 export default function PaymentMethodSelection({
   isAdmin,
@@ -11,8 +12,24 @@ export default function PaymentMethodSelection({
   setCounterCustomerPhone,
   counterCustomerEmail,
   setCounterCustomerEmail,
-  bookingLoading
+  bookingLoading,
+  // Điểm tích lũy
+  pointBalance,
+  setPointBalance,
+  usePoints,
+  setUsePoints
 }) {
+  // Load điểm của user khi bước thanh toán mở ra
+  useEffect(() => {
+    if (isAdmin || isStaff) return
+    pointApi.getBalance()
+      .then(res => {
+        // requestJson trả về payload.data trực tiếp
+        setPointBalance(res)
+      })
+      .catch(() => {})
+  }, [isAdmin, isStaff, setPointBalance])
+
   return (
     <div className="payment-method-container animate-fade-in">
       <h4 className="fw-bold mb-3 text-center text-light d-flex align-items-center justify-content-center gap-2">
@@ -95,7 +112,91 @@ export default function PaymentMethodSelection({
         </div>
       ) : (
         /* ONLINE USER: GORGEOUS PREMIUM PAYMENT METHOD GRID */
-        <div className="row g-3">
+        <div className="vstack gap-4">
+          {/* === ĐIỂM TÍCH LŨY CARD === */}
+          {pointBalance && pointBalance.totalPoints > 0 && (
+            <div
+              className="rounded-4 p-4"
+              style={{
+                background: usePoints
+                  ? 'linear-gradient(135deg, rgba(124,58,237,0.18) 0%, rgba(139,92,246,0.12) 100%)'
+                  : 'rgba(15,23,42,0.6)',
+                border: usePoints ? '1.5px solid rgba(139,92,246,0.6)' : '1.5px solid rgba(255,255,255,0.08)',
+                boxShadow: usePoints ? '0 0 24px rgba(139,92,246,0.18)' : 'none',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              <div className="d-flex align-items-center justify-content-between gap-3">
+                <div className="d-flex align-items-center gap-3">
+                  <div
+                    className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{
+                      width: 48, height: 48,
+                      background: usePoints ? 'rgba(139,92,246,0.25)' : 'rgba(255,255,255,0.06)',
+                      fontSize: 24
+                    }}
+                  >
+                    ⭐
+                  </div>
+                  <div>
+                    <div className="fw-bold text-light" style={{ fontSize: '0.95rem' }}>
+                      Dùng điểm tích lũy
+                    </div>
+                    <div className="text-white-50 small mt-1">
+                      Bạn có <strong className="text-warning">{pointBalance.totalPoints} điểm</strong>
+                      {' '}· Có thể dùng tối đa{' '}
+                      <strong className="text-warning">{pointBalance.maxRedeemPoints} điểm</strong>
+                      {' '}={' '}
+                      <strong className="text-success">
+                        {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(pointBalance.maxRedeemVnd)}
+                      </strong>
+                    </div>
+                    <div className="text-white-50 mt-1" style={{ fontSize: '0.72rem' }}>
+                      1 điểm = 1.000đ · Tối đa 50 điểm/lần
+                    </div>
+                  </div>
+                </div>
+
+                {/* Toggle button */}
+                <button
+                  type="button"
+                  onClick={() => !bookingLoading && setUsePoints(v => !v)}
+                  disabled={bookingLoading}
+                  className="btn btn-sm fw-bold rounded-pill px-4 py-2 flex-shrink-0"
+                  style={{
+                    background: usePoints
+                      ? 'linear-gradient(135deg, #7c3aed, #6d28d9)'
+                      : 'rgba(255,255,255,0.08)',
+                    color: usePoints ? '#fff' : '#94a3b8',
+                    border: 'none',
+                    transition: 'all 0.2s ease',
+                    minWidth: 80
+                  }}
+                >
+                  {usePoints ? '✓ Đã áp dụng' : 'Áp dụng'}
+                </button>
+              </div>
+
+              {usePoints && (
+                <div
+                  className="mt-3 pt-3 border-top d-flex align-items-center gap-2"
+                  style={{ borderColor: 'rgba(139,92,246,0.3)' }}
+                >
+                  <span style={{ fontSize: 16 }}>🎉</span>
+                  <span className="text-light small">
+                    Giảm ngay{' '}
+                    <strong className="text-success">
+                      {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(pointBalance.maxRedeemVnd)}
+                    </strong>
+                    {' '}từ {pointBalance.maxRedeemPoints} điểm tích lũy
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* === PHƯƠNG THỨC THANH TOÁN === */}
+          <div className="row g-3">
           {/* VNPay Method Option */}
           <div className="col-12 col-md-6">
             <div
@@ -217,6 +318,7 @@ export default function PaymentMethodSelection({
               </div>
             </div>
           </div>
+        </div>
         </div>
       )}
     </div>

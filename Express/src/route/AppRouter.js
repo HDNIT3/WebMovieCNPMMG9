@@ -34,6 +34,8 @@ const initWebRoute = (app) => {
     app.use('/api/payment', paymentRouter);
     const reviewRouter = require('./ReviewRouter');
     app.use('/reviews', reviewRouter);
+    const pointRouter = require('./PointRouter');
+    app.use('/points', pointRouter);
 
     app.use('/', router);
 };
