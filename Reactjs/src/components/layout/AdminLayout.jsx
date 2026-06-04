@@ -12,6 +12,7 @@ import UserProfilePage from '../../pages/userProfile.jsx'
 import AdminServices from '../../pages/admin/AdminServices.jsx'
 import AdminPromotions from '../../pages/admin/AdminPromotions.jsx'
 import AdminPayments from '../../pages/admin/AdminPayments.jsx'
+import AdminReviews from '../../pages/admin/AdminReviews.jsx'
 
 export default function AdminLayout({ activePage, onNavigate }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
@@ -39,6 +40,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/admin/services', label: 'Dịch vụ', icon: '🍿' },
       { to: '/admin/promotions', label: 'Khuyến mãi', icon: '🎁' },
       { to: '/admin/payments', label: 'Thanh toán', icon: '💳' },
+      { to: '/admin/reviews', label: 'Đánh giá phim', icon: '⭐' },
     ]
   } else if (isStaff) {
     adminTabs = [
@@ -52,6 +54,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/staff/services', label: 'Dịch vụ', icon: '🍿' },
       { to: '/staff/promotions', label: 'Khuyến mãi', icon: '🎁' },
       { to: '/staff/payments', label: 'Thanh toán', icon: '💳' },
+      { to: '/staff/reviews', label: 'Đánh giá phim', icon: '⭐' },
     ]
   }
 
@@ -77,6 +80,8 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/staff/promotions': return <AdminPromotions />
       case '/admin/payments':
       case '/staff/payments': return <AdminPayments />
+      case '/admin/reviews':
+      case '/staff/reviews': return <AdminReviews />
       case '/admin/profile':
       case '/staff/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
       default: return <AdminDashboard />
