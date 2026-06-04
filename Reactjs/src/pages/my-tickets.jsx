@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { bookingApi } from '../services/booking.api.js'
 import { paymentApi } from '../services/payment.api.js'
+import { reviewApi } from '../services/review.api.js'
+import ReviewModal from '../components/layout/ReviewModal.jsx'
 
 function formatPrice(amount) {
   if (!amount && amount !== 0) return '0đ'
@@ -41,6 +43,11 @@ export default function MyTicketsPage({ onNavigate }) {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [myReviews, setMyReviews] = useState([])
+  const [reviewBookingId, setReviewBookingId] = useState('')
+  const [selectedReview, setSelectedReview] = useState(null)
+  const [isReviewOpen, setIsReviewOpen] = useState(false)
+  const [deleteReviewId, setDeleteReviewId] = useState(null)
 
   // Navigation tabs: 'ACTIVE' (Paid), 'HISTORY' (Expired/Cancelled/Refunded)
   const [activeTab, setActiveTab] = useState('ACTIVE')
@@ -86,8 +93,65 @@ export default function MyTicketsPage({ onNavigate }) {
     }
   }
 
+  const fetchReviews = async () => {
+    try {
+      const res = await reviewApi.getMyReviews()
+      if (res && res.success && Array.isArray(res.data)) {
+        setMyReviews(res.data)
+      } else if (Array.isArray(res)) {
+        setMyReviews(res)
+      }
+    } catch (err) {
+      console.error('Error fetching reviews:', err)
+    }
+  }
+
+  const handleOpenReviewModal = (bookingId, existingReview = null) => {
+    setReviewBookingId(bookingId)
+    setSelectedReview(existingReview)
+    setIsReviewOpen(true)
+  }
+
+  const handleDeleteReview = (reviewId) => {
+    setDeleteReviewId(reviewId)
+  }
+
+  const confirmDeleteReview = async () => {
+    if (!deleteReviewId) return
+    const id = deleteReviewId
+    setDeleteReviewId(null)
+    try {
+      setActionLoading(true)
+      await reviewApi.deleteReview(id)
+      showToast('Xóa đánh giá thành công!', 'success')
+      fetchReviews()
+    } catch (err) {
+      showToast(err.message || 'Lỗi khi xóa đánh giá.', 'error')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const canReview = (booking) => {
+    if (booking.status !== 'PAID') return false
+    const startTime = new Date(booking.showtime?.startTime).getTime()
+    const duration = booking.showtime?.movie?.durationMinutes || 120
+    const endTime = startTime + (duration + 15) * 60 * 1000
+    if (Date.now() < endTime) return false
+    const hasCheckedInTicket = booking.tickets?.some((t) => t.status === 'CHECKED_IN')
+    return !!hasCheckedInTicket
+  }
+
+  const reviewedBookingMap = {}
+  myReviews.forEach((review) => {
+    if (review.booking) {
+      reviewedBookingMap[review.booking] = review
+    }
+  })
+
   useEffect(() => {
     fetchBookings()
+    fetchReviews()
   }, [])
 
   // Live checker to determine if booking hold is expired (10 minutes elapsed)
@@ -373,7 +437,7 @@ export default function MyTicketsPage({ onNavigate }) {
 
                           <div className="d-flex gap-2">
                             {status === 'PAID' && (
-                              <div className="d-flex gap-2">
+                              <div className="d-flex gap-2 align-items-center flex-wrap">
                                 {new Date(showtime.startTime).getTime() - Date.now() >= 12 * 60 * 60 * 1000 && (
                                   <button
                                     type="button"
@@ -384,6 +448,37 @@ export default function MyTicketsPage({ onNavigate }) {
                                     ↩️ Hủy & Hoàn tiền
                                   </button>
                                 )}
+                                
+                                {reviewedBookingMap[booking._id] ? (
+                                  <div className="d-flex gap-1">
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline-warning btn-sm rounded-3 px-3 py-1.5 text-xs fw-bold"
+                                      onClick={() => handleOpenReviewModal(booking._id, reviewedBookingMap[booking._id])}
+                                    >
+                                      ✏️ Sửa đánh giá
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-outline-secondary btn-sm rounded-3 px-2 py-1.5 text-xs"
+                                      onClick={() => setDeleteReviewId(reviewedBookingMap[booking._id]._id)}
+                                      disabled={actionLoading}
+                                    >
+                                      🗑️ Xóa
+                                    </button>
+                                  </div>
+                                ) : (
+                                  canReview(booking) && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-warning btn-sm rounded-3 px-3 py-1.5 text-xs fw-bold text-dark"
+                                      onClick={() => handleOpenReviewModal(booking._id)}
+                                    >
+                                      ⭐ Đánh giá phim
+                                    </button>
+                                  )
+                                )}
+
                                 <button
                                   type="button"
                                   className="btn btn-danger btn-sm rounded-3 px-3 py-1.5 text-xs fw-bold"
@@ -549,6 +644,52 @@ export default function MyTicketsPage({ onNavigate }) {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      <ReviewModal
+        isOpen={isReviewOpen}
+        bookingId={reviewBookingId}
+        existingReview={selectedReview}
+        onClose={() => setIsReviewOpen(false)}
+        onSubmitSuccess={() => {
+          setIsReviewOpen(false)
+          fetchReviews()
+        }}
+        showToast={showToast}
+      />
+
+      {deleteReviewId && (
+        <div
+          className="position-fixed top-0 start-0 end-0 bottom-0 d-flex align-items-center justify-content-center p-3"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            backdropFilter: 'blur(5px)',
+            zIndex: 1060
+          }}
+        >
+          <div
+            className="card border-0 text-light p-4 rounded-4 shadow-2xl w-100 bg-dark animate-fade-in"
+            style={{
+              maxWidth: '400px',
+              backgroundColor: '#1e293b',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}
+          >
+            <h5 className="fw-bold mb-3 text-danger">⚠️ XÁC NHẬN XÓA</h5>
+            <p className="text-white-50 small mb-4">Bạn có chắc chắn muốn xóa đánh giá này? Hành động này không thể hoàn tác.</p>
+            <div className="d-flex justify-content-end gap-2">
+              <button className="btn btn-secondary px-3 py-1.5 rounded-3 btn-sm" onClick={() => setDeleteReviewId(null)}>
+                Hủy bỏ
+              </button>
+              <button
+                className="btn btn-danger px-3 py-1.5 rounded-3 btn-sm fw-bold"
+                onClick={confirmDeleteReview}
+              >
+                Xóa ngay
+              </button>
+            </div>
           </div>
         </div>
       )}

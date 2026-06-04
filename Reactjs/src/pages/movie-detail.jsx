@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 import { useShowtimes } from '../hooks/useShowtimes.js'
 import { useAuth } from '../components/context/auth.context.jsx'
+import MovieReviews from '../components/layout/MovieReviews.jsx'
 
 
 function getMovieId(movie) {
@@ -222,6 +223,7 @@ function ShowtimeSection({ movieId }) {
 
 export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }) {
   const { movies } = useMovieCatalog()
+  const [ratingStats, setRatingStats] = useState({ averageRating: 0, totalReviews: 0 })
 
   const movie = useMemo(
     () => movies.find((item) => getMovieId(item) === detailMovieId),
@@ -268,6 +270,15 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
               <span className="movie-detail__meta-chip">📅 {formatDate(movie.releaseDate)}</span>
               <span className="movie-detail__meta-chip">⏱ {formatDuration(movie.durationMinutes)}</span>
               <span className="movie-detail__meta-chip">🔞 {movie.ageRating || 'Đang cập nhật'}</span>
+              {ratingStats.totalReviews > 0 ? (
+                <span className="movie-detail__meta-chip text-warning fw-bold">
+                  ⭐ {ratingStats.averageRating} / 5 ({ratingStats.totalReviews} đánh giá)
+                </span>
+              ) : (
+                <span className="movie-detail__meta-chip text-white-50">
+                  ☆ Chưa có đánh giá
+                </span>
+              )}
             </div>
 
             <div className="movie-detail__info-grid">
@@ -329,6 +340,8 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
         <div id="showtime-section" className="movie-detail__showtimes">
           <ShowtimeSection movieId={detailMovieId} />
         </div>
+
+        <MovieReviews movieId={detailMovieId} onStatsLoaded={setRatingStats} />
 
         <div className="movie-detail__actions-bottom mt-4 text-center">
           <button type="button" className="btn btn-outline-light btn-hero-secondary" onClick={onBackMovies}>
