@@ -22,6 +22,8 @@ import MyTicketsPage from './pages/my-tickets.jsx'
 import BookingResultPage from './pages/booking-result.jsx'
 import ToastContainer from './components/layout/ToastContainer.jsx'
 import UserPoints from './pages/UserPoints.jsx'
+import FavoritesPage from './pages/FavoritesPage.jsx'
+import WatchHistoryPage from './pages/WatchHistoryPage.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -216,6 +218,28 @@ function AppShell() {
             </div>
           ) : (
             <UserPoints />
+          )
+        ) : routePath === '/user/favorites' ? (
+          !isAuthenticated ? (
+            <div className="container mt-5 text-center py-5 bg-white rounded-4 shadow-sm border border-light max-w-md mx-auto" style={{ maxWidth: '480px' }}>
+              <span className="fs-1 d-block mb-3">🔒</span>
+              <h5 className="fw-bold text-dark">Yêu cầu đăng nhập</h5>
+              <p className="text-secondary small mb-4">Vui lòng đăng nhập để xem danh sách phim yêu thích của bạn.</p>
+              <button className="btn btn-danger px-4 rounded-3 py-2 fw-bold" onClick={() => handleNavigatePage('/login')}>Đăng nhập ngay</button>
+            </div>
+          ) : (
+            <FavoritesPage onNavigate={handleNavigatePage} />
+          )
+        ) : routePath === '/user/watch-history' ? (
+          !isAuthenticated ? (
+            <div className="container mt-5 text-center py-5 bg-white rounded-4 shadow-sm border border-light max-w-md mx-auto" style={{ maxWidth: '480px' }}>
+              <span className="fs-1 d-block mb-3">🔒</span>
+              <h5 className="fw-bold text-dark">Yêu cầu đăng nhập</h5>
+              <p className="text-secondary small mb-4">Vui lòng đăng nhập để xem lịch sử phim đã xem.</p>
+              <button className="btn btn-danger px-4 rounded-3 py-2 fw-bold" onClick={() => handleNavigatePage('/login')}>Đăng nhập ngay</button>
+            </div>
+          ) : (
+            <WatchHistoryPage onNavigate={handleNavigatePage} />
           )
         ) : routePath === '/movies' ? (
           <MoviePage searchTerm={searchTerm} onOpenMovie={(id) => handleNavigatePage(`/movie/${id}`)} />

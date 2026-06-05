@@ -66,6 +66,10 @@ export function getMovieById(movieId) {
   return requestJson(`/movies/${movieId}`, { method: 'GET' })
 }
 
+export function getSimilarMovies(movieId, limit = 8) {
+  return requestJson(`/movies/${movieId}/similar?limit=${limit}`, { method: 'GET' })
+}
+
 export function createMovie(payload) {
   return requestJson('/movies', {
     method: 'POST',

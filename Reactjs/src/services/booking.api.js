@@ -21,6 +21,7 @@ export const bookingApi = {
   }),
   getBookingDetails: (bookingId) => requestJson(`/bookings/${bookingId}`),
   getMyBookings: () => requestJson('/bookings/my'),
+  getWatchHistory: () => requestJson('/bookings/watch-history'),
   getAllBookings: () => requestJson('/bookings/all'),
   getStaffActivity: () => requestJson('/bookings/staff-activity'),
   verifyTicket: (qrData) => requestJson('/bookings/verify-ticket', {

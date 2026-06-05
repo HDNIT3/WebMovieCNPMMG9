@@ -15,7 +15,13 @@ const userSchema = new mongoose.Schema(
     role:        { type: String, enum: ['USER', 'ADMIN', 'STAFF'], default: 'USER' },
     positionId:  { type: String },
     status:        { type: String, enum: ['PENDING', 'ACTIVE', 'INACTIVE'], default: 'PENDING' },
-    loyaltyPoints: { type: Number, default: 0 }
+    loyaltyPoints: { type: Number, default: 0 },
+    favorites: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Movie',
+      }
+    ],
   },
   {
     timestamps: true,

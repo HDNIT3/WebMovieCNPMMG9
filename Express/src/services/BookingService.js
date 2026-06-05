@@ -459,11 +459,9 @@ const BookingService = {
     };
   },
   
-  // 8. Get staff's own scanned and created history
   async getStaffActivity(req) {
     const staffId = req.user.id;
 
-    // 1. Get bookings created by this staff at counter
     const bookings = await Booking.find({ createdBy: staffId, bookingSource: 'COUNTER' })
       .sort({ createdAt: -1 })
       .populate({ path: 'showtime', populate: [{ path: 'movie' }, { path: 'auditorium' }] })
@@ -472,7 +470,6 @@ const BookingService = {
       .populate('payment')
       .populate('user', 'name email');
 
-    // 2. Get tickets checked-in by this staff at gate
     const tickets = await Ticket.find({ checkedInBy: staffId, status: 'CHECKED_IN' })
       .sort({ checkedInAt: -1 })
       .populate({ path: 'seat' })
@@ -485,7 +482,38 @@ const BookingService = {
       });
 
     return { bookings, tickets };
+  },
+
+  async getWatchHistory(req) {
+    const userId = req.user.id;
+    const now = new Date();
+
+    const bookings = await Booking.find({ user: userId, status: 'PAID' })
+      .sort({ createdAt: -1 })
+      .populate({
+        path: 'showtime',
+        populate: [
+          { path: 'movie', populate: { path: 'genres', select: '_id name' } },
+          { path: 'auditorium' }
+        ]
+      })
+      .populate({ path: 'tickets', populate: { path: 'seat', populate: { path: 'seatType' } } });
+
+    const watchedBookings = bookings.filter((booking) => {
+      const showtime = booking.showtime;
+      if (!showtime || !showtime.startTime) return false;
+
+      const durationMinutes = showtime.movie?.durationMinutes || 120;
+      const endTime = new Date(showtime.startTime).getTime() + durationMinutes * 60 * 1000;
+      const showtimeEnded = now.getTime() > endTime;
+      const hasCheckedIn = booking.tickets?.some((t) => t.status === 'CHECKED_IN');
+
+      return showtimeEnded && hasCheckedIn;
+    });
+
+    return watchedBookings;
   }
 };
 
 module.exports = BookingService;
+

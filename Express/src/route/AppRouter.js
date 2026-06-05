@@ -37,6 +37,9 @@ const initWebRoute = (app) => {
     const pointRouter = require('./PointRouter');
     app.use('/points', pointRouter);
 
+    const favoriteRouter = require('./FavoriteRouter');
+    app.use('/favorites', favoriteRouter);
+
     app.use('/', router);
 };
 

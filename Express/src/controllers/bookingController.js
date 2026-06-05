@@ -8,7 +8,6 @@ const fail = (res, message, statusCode = 500) =>
 const BookingService = require('../services/BookingService');
 
 const BookingController = {
-  // 1. Create booking (holds seats 10 minutes)
   createBooking: async (req, res) => {
     try {
       const data = await BookingService.createBooking(req);
@@ -18,7 +17,6 @@ const BookingController = {
     }
   },
 
-  // 2. Complete payment
   payBooking: async (req, res) => {
     try {
       const details = await BookingService.payBooking(req);
@@ -28,7 +26,6 @@ const BookingController = {
     }
   },
 
-  // 3. Cancel booking (release seats)
   cancelBooking: async (req, res) => {
     try {
       await BookingService.cancelBooking(req);
@@ -38,7 +35,6 @@ const BookingController = {
     }
   },
 
-  // 3.5. Refund booking
   refundBooking: async (req, res) => {
     try {
       await BookingService.refundBooking(req);
@@ -48,7 +44,6 @@ const BookingController = {
     }
   },
 
-  // 4. Get booking details
   getBookingDetails: async (req, res) => {
     try {
       const booking = await BookingService.getBookingDetails(req);
@@ -58,7 +53,6 @@ const BookingController = {
     }
   },
 
-  // 5. Get my bookings (history)
   getMyBookings: async (req, res) => {
     try {
       const bookings = await BookingService.getMyBookings(req);
@@ -68,7 +62,6 @@ const BookingController = {
     }
   },
 
-  // 6. Get all bookings (admin)
   getAllBookings: async (req, res) => {
     try {
       const bookings = await BookingService.getAllBookings();
@@ -77,7 +70,6 @@ const BookingController = {
       return fail(res, e.message);
     }
   },
-  // 7. Verify QR ticket (staff)
   verifyTicket: async (req, res) => {
     try {
       const result = await BookingService.verifyTicket(req);
@@ -87,11 +79,19 @@ const BookingController = {
     }
   },
   
-  // 8. Get staff activity (scanned/created)
   getStaffActivity: async (req, res) => {
     try {
       const data = await BookingService.getStaffActivity(req);
       return ok(res, data, 'Lấy lịch sử hoạt động nhân viên thành công!');
+    } catch (e) {
+      return fail(res, e.message);
+    }
+  },
+
+  getWatchHistory: async (req, res) => {
+    try {
+      const data = await BookingService.getWatchHistory(req);
+      return ok(res, data, 'Lấy lịch sử phim đã xem thành công!');
     } catch (e) {
       return fail(res, e.message);
     }
