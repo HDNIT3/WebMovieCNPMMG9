@@ -35,6 +35,7 @@ export default function BillingSidebar({
   concessionsPrice,
   appliedPromo,
   discountAmount,
+  pointDiscountAmount,
   grandTotal,
   bookingLoading,
   isAdmin,
@@ -133,6 +134,12 @@ export default function BillingSidebar({
           <div className="d-flex justify-content-between text-success fw-bold">
             <span>Giảm giá khuyến mãi:</span>
             <span>-{formatPrice(discountAmount)}</span>
+          </div>
+        )}
+        {pointDiscountAmount > 0 && (
+          <div className="d-flex justify-content-between fw-bold" style={{ color: '#a78bfa' }}>
+            <span>⭐ Dùng điểm tích lũy:</span>
+            <span>-{formatPrice(pointDiscountAmount)}</span>
           </div>
         )}
         

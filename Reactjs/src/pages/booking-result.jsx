@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../components/context/auth.context.jsx'
 import { bookingApi } from '../services/booking.api.js'
 import { requestJson } from '../services/api.client.js'
@@ -43,8 +43,18 @@ export default function BookingResultPage({ onNavigate }) {
   const isVnpayCallback = searchParams.has('vnp_SecureHash') || searchParams.has('vnp_ResponseCode')
   const isMomoCallback = searchParams.has('resultCode') || searchParams.has('partnerCode')
 
+  // Dùng ref để đảm bảo chỉ chạy 1 lần duy nhất (tránh StrictMode double-invoke gây loop)
+  const hasRun = useRef(false)
+
   useEffect(() => {
+    // Chỉ chạy 1 lần — tránh vòng lặp vô tận do hashPart/paymentFailed thay đổi
+    if (hasRun.current) return
+    hasRun.current = true
+
     const handleCallbackAndLoad = async () => {
+      // Dùng biến local thay vì state để tránh stale closure
+      let localFailed = false
+
       try {
         setLoading(true)
         setError('')
@@ -64,10 +74,18 @@ export default function BookingResultPage({ onNavigate }) {
             if (paymentStatus === 'PAID' && targetBookingId) {
               await bookingApi.payBooking(targetBookingId, { paymentMethod: 'VNPAY' })
             } else {
+              localFailed = true
               setPaymentFailed(true)
               setError(paymentMsg)
+              // Tự động hủy booking để giải phóng ghế và HOÀN ĐIỂM tích lũy
+              if (targetBookingId) {
+                bookingApi.cancelBooking(targetBookingId).catch(e =>
+                  console.warn('[BookingResult] Không thể hủy booking sau khi thanh toán thất bại:', e.message)
+                )
+              }
             }
           } catch (err) {
+            localFailed = true
             setPaymentFailed(true)
             setError(err.message || 'Xác thực chữ ký VNPAY thất bại.')
           }
@@ -81,10 +99,18 @@ export default function BookingResultPage({ onNavigate }) {
             if (paymentStatus === 'PAID' && targetBookingId) {
               await bookingApi.payBooking(targetBookingId, { paymentMethod: 'MOMO' })
             } else {
+              localFailed = true
               setPaymentFailed(true)
               setError(paymentMsg)
+              // Tự động hủy booking để giải phóng ghế và HOÀN ĐIỂM tích lũy
+              if (targetBookingId) {
+                bookingApi.cancelBooking(targetBookingId).catch(e =>
+                  console.warn('[BookingResult] Không thể hủy booking sau khi thanh toán thất bại:', e.message)
+                )
+              }
             }
           } catch (err) {
+            localFailed = true
             setPaymentFailed(true)
             setError(err.message || 'Xác thực chữ ký MOMO thất bại.')
           }
@@ -95,15 +121,15 @@ export default function BookingResultPage({ onNavigate }) {
           throw new Error('Thiếu thông tin đơn hàng.')
         }
 
-        // Load the finalized populated booking details anyway so that the page doesn't crash
+        // Vẫn tải chi tiết booking để hiển thị thông tin đơn hàng
         const res = await bookingApi.getBookingDetails(finalBookingId)
         if (res) {
           setBooking(res)
-        } else if (!paymentFailed) {
+        } else if (!localFailed) {
           throw new Error('Không thể lấy thông tin đơn đặt vé.')
         }
       } catch (err) {
-        if (!paymentFailed) {
+        if (!localFailed) {
           setError(err.message || 'Có lỗi xảy ra trong quá trình xử lý đơn hàng.')
         }
       } finally {
@@ -112,7 +138,8 @@ export default function BookingResultPage({ onNavigate }) {
     }
 
     handleCallbackAndLoad()
-  }, [bookingId, hashPart, isVnpayCallback, isMomoCallback, paymentFailed])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Chạy đúng 1 lần khi mount — hashPart/bookingId đã được đọc ở thời điểm này
 
   const handlePrintTicket = () => {
     window.print()
@@ -288,6 +315,36 @@ export default function BookingResultPage({ onNavigate }) {
                   {(isAdmin || isStaff) ? 'Quay lại Bảng điều khiển Staff' : 'Quay lại trang chủ'}
                 </button>
               </div>
+
+              {/* Loyalty Points Reminder (chỉ hiện với user thường) */}
+              {!isAdmin && !isStaff && (
+                <div
+                  className="mt-4 rounded-4 p-3 d-flex align-items-center gap-3 no-print"
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(99,102,241,0.1))',
+                    border: '1px solid rgba(139,92,246,0.3)'
+                  }}
+                >
+                  <span style={{ fontSize: 28 }}>⭐</span>
+                  <div className="text-start flex-grow-1">
+                    <div className="fw-bold text-light" style={{ fontSize: '0.9rem' }}>
+                      Đánh giá phim để nhận 10 điểm tích lũy!
+                    </div>
+                    <div className="text-white-50 small">
+                      Sau khi xem xong, hãy đánh giá phim trong mục <em>Vé của tôi</em>.
+                      Mỗi đánh giá đầu tiên = <strong className="text-warning">10 điểm</strong> (1 điểm = 1.000đ giảm giá cho lần sau).
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm rounded-pill fw-bold flex-shrink-0"
+                    style={{ background: 'rgba(139,92,246,0.3)', color: '#c4b5fd', border: 'none' }}
+                    onClick={() => onNavigate('/user/points')}
+                  >
+                    Xem điểm
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
