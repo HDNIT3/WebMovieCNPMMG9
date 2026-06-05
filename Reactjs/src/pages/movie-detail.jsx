@@ -3,6 +3,8 @@ import { useMovieCatalog } from '../hooks/useMovieCatalog.js'
 import { useShowtimes } from '../hooks/useShowtimes.js'
 import { useAuth } from '../components/context/auth.context.jsx'
 import MovieReviews from '../components/layout/MovieReviews.jsx'
+import { favoriteApi } from '../services/favorite.api.js'
+import { getSimilarMovies } from '../services/movie.api.js'
 
 
 function getMovieId(movie) {
@@ -221,14 +223,63 @@ function ShowtimeSection({ movieId }) {
 }
 
 
-export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }) {
+export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, onOpenMovie }) {
   const { movies } = useMovieCatalog()
+  const { isAuthenticated } = useAuth()
   const [ratingStats, setRatingStats] = useState({ averageRating: 0, totalReviews: 0 })
+  const [isFavorite, setIsFavorite] = useState(false)
+  const [favLoading, setFavLoading] = useState(false)
+  const [similarMovies, setSimilarMovies] = useState([])
+  const [favToast, setFavToast] = useState(null)
 
   const movie = useMemo(
     () => movies.find((item) => getMovieId(item) === detailMovieId),
     [detailMovieId, movies]
   )
+
+  useEffect(() => {
+    if (!detailMovieId) return
+
+    getSimilarMovies(detailMovieId, 8)
+      .then((data) => setSimilarMovies(Array.isArray(data) ? data : []))
+      .catch(() => setSimilarMovies([]))
+
+    if (isAuthenticated) {
+      favoriteApi.checkFavorite(detailMovieId)
+        .then((data) => setIsFavorite(data?.isFavorite === true))
+        .catch(() => setIsFavorite(false))
+    } else {
+      setIsFavorite(false)
+    }
+  }, [detailMovieId, isAuthenticated])
+
+  const showFavToast = (message, type = 'success') => {
+    setFavToast({ message, type })
+    setTimeout(() => setFavToast(null), 3000)
+  }
+
+  const handleToggleFavorite = async () => {
+    if (!isAuthenticated) {
+      showFavToast('Vui lòng đăng nhập để thêm phim yêu thích.', 'error')
+      return
+    }
+    try {
+      setFavLoading(true)
+      if (isFavorite) {
+        await favoriteApi.removeFavorite(detailMovieId)
+        setIsFavorite(false)
+        showFavToast('Đã xóa khỏi danh sách yêu thích.')
+      } else {
+        await favoriteApi.addFavorite(detailMovieId)
+        setIsFavorite(true)
+        showFavToast('Đã thêm vào danh sách yêu thích! ❤️')
+      }
+    } catch (err) {
+      showFavToast(err.message || 'Lỗi khi cập nhật yêu thích.', 'error')
+    } finally {
+      setFavLoading(false)
+    }
+  }
 
   if (!movie) {
     return (
@@ -247,6 +298,7 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
   const trailerUrl = getTrailerEmbedUrl(movie.trailerUrl)
 
   return (
+    <>
     <section className="movie-detail container-fluid px-3 px-lg-4">
       <div className="movie-detail__hero">
         <button type="button" className="link-button movie-detail__back" onClick={onBackMovies}>
@@ -298,8 +350,8 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
               </div>
             </div>
 
-            {movie.status === 'NOW_SHOWING' && (
-              <div className="movie-detail__actions mt-4">
+            <div className="movie-detail__actions mt-4 d-flex align-items-center gap-3 flex-wrap">
+              {movie.status === 'NOW_SHOWING' && (
                 <button
                   type="button"
                   className="btn btn-hero"
@@ -309,8 +361,25 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
                 >
                   🎟 Đặt vé ngay
                 </button>
-              </div>
-            )}
+              )}
+              <button
+                type="button"
+                className={`btn fw-bold px-4 py-2 rounded-3 d-flex align-items-center gap-2 ${
+                  isFavorite
+                    ? 'btn-danger'
+                    : 'btn-outline-danger'
+                }`}
+                style={{ transition: 'all 0.2s ease', fontSize: '0.9rem' }}
+                onClick={handleToggleFavorite}
+                disabled={favLoading}
+                title={isFavorite ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
+              >
+                {favLoading ? (
+                  <span className="spinner-border spinner-border-sm" />
+                ) : isFavorite ? '❤️' : '🤍'}
+                {isFavorite ? 'Đã yêu thích' : 'Yêu thích'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -343,6 +412,81 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
 
         <MovieReviews movieId={detailMovieId} onStatsLoaded={setRatingStats} />
 
+        {similarMovies.length > 0 && (
+          <div className="mt-5">
+            <div className="movie-section__header mb-3">
+              <div><h2>🔄 Phim Tương Tự</h2></div>
+            </div>
+            <div className="d-flex flex-wrap gap-3">
+              {similarMovies.map((sim) => {
+                const simId = sim._id || sim.id
+                const simGenres = (sim.genres || []).map((g) => g?.name).filter(Boolean)
+                return (
+                  <div
+                    key={simId}
+                    className="rounded-4 overflow-hidden position-relative"
+                    style={{
+                      width: '140px',
+                      cursor: 'pointer',
+                      backgroundColor: '#0f172a',
+                      border: '1px solid rgba(255,255,255,0.07)',
+                      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                      flexShrink: 0,
+                    }}
+                    onClick={() => {
+                      if (typeof onOpenMovie === 'function') onOpenMovie(simId)
+                      else window.location.hash = `#/movie/${simId}`
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)'
+                      e.currentTarget.style.boxShadow = '0 12px 28px rgba(0,0,0,0.5)'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)'
+                      e.currentTarget.style.boxShadow = 'none'
+                    }}
+                  >
+                    {sim.posterUrl ? (
+                      <img
+                        src={sim.posterUrl}
+                        alt={sim.title}
+                        style={{ width: '100%', height: '200px', objectFit: 'cover', display: 'block' }}
+                      />
+                    ) : (
+                      <div
+                        style={{ width: '100%', height: '200px', backgroundColor: '#1e293b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem' }}
+                      >🎬</div>
+                    )}
+                    <span
+                      className="position-absolute top-0 start-0 m-1 badge"
+                      style={{
+                        fontSize: '0.55rem',
+                        backgroundColor: sim.status === 'NOW_SHOWING' ? '#16a34a' : sim.status === 'COMING_SOON' ? '#d97706' : '#6b7280',
+                      }}
+                    >
+                      {sim.status === 'NOW_SHOWING' ? 'Đang chiếu' : sim.status === 'COMING_SOON' ? 'Sắp chiếu' : 'Ngừng chiếu'}
+                    </span>
+                    <div className="p-2">
+                      <p
+                        className="fw-bold text-light text-truncate mb-0"
+                        style={{ fontSize: '0.75rem' }}
+                        title={sim.title}
+                      >
+                        {sim.title}
+                      </p>
+                      {simGenres.length > 0 && (
+                        <p className="text-truncate mb-0" style={{ fontSize: '0.62rem', color: 'rgba(255,255,255,0.4)' }}>
+                          {simGenres.join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="movie-detail__actions-bottom mt-4 text-center">
           <button type="button" className="btn btn-outline-light btn-hero-secondary" onClick={onBackMovies}>
             Xem thêm phim
@@ -350,5 +494,30 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies }
         </div>
       </div>
     </section>
+
+    {favToast && (
+      <div
+        className="position-fixed bottom-0 end-0 p-4"
+        style={{ zIndex: 9999 }}
+      >
+        <div
+          className="card border-0 shadow-lg rounded-3 text-light px-3 py-2 d-flex flex-row align-items-center gap-2"
+          style={{
+            backgroundColor: favToast.type === 'error' ? '#ef4444' : '#10b981',
+            animation: 'slideInFavDetail 0.3s ease forwards',
+            minWidth: '240px',
+          }}
+        >
+          <span className="small fw-semibold">{favToast.message}</span>
+        </div>
+      </div>
+    )}
+    <style>{`
+      @keyframes slideInFavDetail {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    `}</style>
+  </>
   )
 }

@@ -193,6 +193,34 @@ const MovieService = {
         
         return movie;
     },
+
+    getSimilarMovies: async (movieId, limit = 8) => {
+        if (!mongoose.Types.ObjectId.isValid(movieId)) {
+            const error = new Error('ID phim không hợp lệ.');
+            error.statusCode = 400;
+            throw error;
+        }
+
+        const movie = await Movie.findById(movieId).select('genres status').lean();
+        if (!movie) {
+            const error = new Error('Không tìm thấy phim.');
+            error.statusCode = 404;
+            throw error;
+        }
+
+        if (!movie.genres || movie.genres.length === 0) return [];
+
+        const similar = await Movie.find({
+            _id: { $ne: new mongoose.Types.ObjectId(movieId) },
+            genres: { $in: movie.genres },
+        })
+            .sort({ releaseDate: -1, createdAt: -1 })
+            .limit(limit)
+            .populate('genres', '_id name')
+            .lean();
+
+        return similar;
+    },
 };
 
-module.exports = MovieService;
+module.exports = MovieService;

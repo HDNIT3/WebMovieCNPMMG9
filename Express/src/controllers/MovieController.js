@@ -56,6 +56,18 @@ const MovieController = {
             );
         }
     },
+
+    getSimilarMovies: async (req, res) => {
+        try {
+            const limit = parseInt(req.query.limit, 10) || 8;
+            const data = await MovieService.getSimilarMovies(req.params.id, limit);
+            return res.status(200).json(MovieResponseDto.ok(data, 'Lấy phim tương tự thành công!'));
+        } catch (error) {
+            return res.status(error.statusCode || 500).json(
+                MovieResponseDto.fail(error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.')
+            );
+        }
+    },
 };
 
 module.exports = MovieController;

@@ -122,8 +122,25 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
                       Điểm tích lũy ⭐
                     </button>
                   )}
-                  <button type="button" className="dropdown-item-custom" onClick={() => onFlash('Danh sách phim đã xem sẽ được mở rộng ở module khác.', 'info')}>
-                    Phim đã xem
+                  <button
+                    type="button"
+                    className="dropdown-item-custom"
+                    onClick={() => {
+                      onNavigateHome('/user/favorites')
+                      setProfileMenuOpen(false)
+                    }}
+                  >
+                    Phim yêu thích ❤️
+                  </button>
+                  <button
+                    type="button"
+                    className="dropdown-item-custom"
+                    onClick={() => {
+                      onNavigateHome('/user/watch-history')
+                      setProfileMenuOpen(false)
+                    }}
+                  >
+                    Lịch sử đã xem 🎬
                   </button>
                   <button
                     type="button"
