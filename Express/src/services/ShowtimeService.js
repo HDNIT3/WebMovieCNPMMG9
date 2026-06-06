@@ -166,6 +166,50 @@ const ShowtimeService = {
       baseTicketPrice: pricingStrategyContext.getPrice(standardPrice, startTime),
     });
 
+    // Trigger thông báo cho những ai thích bộ phim này
+    const User = require('../models/user');
+    const Notification = require('../models/notification');
+    const socketManager = require('../config/socket');
+    const EmailService = require('./EmailService');
+
+    Movie.findById(created.movie).select('title genres').lean().then((movieDoc) => {
+      if (movieDoc) {
+        User.find({ favorites: created.movie, status: 'ACTIVE' }).select('_id email').lean().then((fans) => {
+          if (fans && fans.length > 0) {
+            process.nextTick(async () => {
+              const room = await Auditorium.findById(created.auditorium).select('name').lean();
+              const fullShowtime = { ...created.toObject(), auditorium: room };
+              
+              for (const fan of fans) {
+                try {
+                  const userNoti = await Notification.create({
+                    userId: fan._id,
+                    title: '🔥 Lịch chiếu mới phim yêu thích!',
+                    content: `Phim "${movieDoc.title}" bạn thích vừa có lịch chiếu mới. Đặt vé ngay!`,
+                    type: 'NEW_SHOWTIME',
+                    relatedId: created._id,
+                    onModel: 'Showtime'
+                  });
+
+                  // Gửi WebSocket
+                  socketManager.sendToUser(fan._id, 'notification', userNoti);
+
+                  // Gửi Email
+                  if (fan.email) {
+                    EmailService.sendNewShowtimeNotification(fan.email, movieDoc, fullShowtime).catch(err => 
+                      console.error(`Lỗi gửi mail lịch chiếu mới cho fan ${fan.email}:`, err)
+                    );
+                  }
+                } catch (fanErr) {
+                  console.error(`Lỗi thông báo lịch chiếu cho fan ${fan._id}:`, fanErr);
+                }
+              }
+            });
+          }
+        }).catch(err => console.error('Lỗi tìm fans:', err));
+      }
+    }).catch(err => console.error('Lỗi tìm phim:', err));
+
     return ShowtimeService.getShowtimeById(created._id);
   },
 

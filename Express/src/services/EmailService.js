@@ -280,6 +280,74 @@ const EmailService = {
     } catch (err) {
       console.error('Error compiling or sending booking email:', err);
     }
+  },
+
+  sendNewMovieNotification: async (toEmail, movie) => {
+    try {
+      const subject = `[CinemaHCMUTE] 🎬 Phim mới ra lò: "${movie.title}"`;
+      const text = `Phim mới "${movie.title}" đã được thêm vào rạp! Xem chi tiết và lịch chiếu ngay.`;
+      const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+          <div style="background: #1a1a2e; padding: 24px; text-align: center;">
+            <h1 style="color: #e94560; margin: 0; font-size: 24px;">🎬 CinemaHCMUTE</h1>
+          </div>
+          <div style="padding: 24px; text-align: center;">
+            <img src="${movie.image || 'https://via.placeholder.com/300x450'}" alt="${movie.title}" style="max-width: 200px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 16px;" />
+            <h2 style="color: #1a1a2e; margin: 0 0 10px 0;">${movie.title}</h2>
+            <p style="color: #555; font-size: 14px; line-height: 1.6; text-align: left;">
+              Chào bạn! Một bộ phim bom tấn mới vừa được khởi chiếu tại rạp. Xem chi tiết thông tin phim bên dưới:
+            </p>
+            <div style="background: #f8f9fa; border-radius: 8px; padding: 16px; text-align: left; margin: 16px 0;">
+              <p style="margin: 4px 0; font-size: 13px;"><strong>Thời lượng:</strong> ${movie.duration || 'Đang cập nhật'} phút</p>
+              <p style="margin: 4px 0; font-size: 13px;"><strong>Thể loại:</strong> ${movie.genres?.map(g => g.name).join(', ') || 'Đang cập nhật'}</p>
+            </div>
+            <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/#/movie/${movie._id}" style="display: inline-block; background: #e94560; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 10px;">Đặt vé ngay 🎟️</a>
+          </div>
+          <div style="background: #f9f9f9; padding: 16px; text-align: center; font-size: 12px; color: #aaa;">
+            © 2026 CinemaHCMUTE Team
+          </div>
+        </div>`;
+      await sendEmail(toEmail, subject, text, html);
+    } catch (err) {
+      console.error('Error sending new movie email:', err);
+    }
+  },
+
+  sendNewShowtimeNotification: async (toEmail, movie, showtime) => {
+    try {
+      const subject = `[CinemaHCMUTE] 🔥 Lịch chiếu mới cho phim yêu thích: "${movie.title}"`;
+      const formatTime = (val) => {
+        if (!val) return 'Đang cập nhật';
+        return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(val));
+      };
+      
+      const text = `Phim yêu thích "${movie.title}" của bạn vừa có lịch chiếu mới vào lúc ${formatTime(showtime.startTime)}. Đặt vé ngay!`;
+      const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+          <div style="background: #1a1a2e; padding: 24px; text-align: center;">
+            <h1 style="color: #e94560; margin: 0; font-size: 24px;">🎬 CinemaHCMUTE</h1>
+          </div>
+          <div style="padding: 24px;">
+            <h3 style="color: #1a1a2e; margin-top: 0;">Lịch chiếu mới cho phim yêu thích!</h3>
+            <p style="color: #555; font-size: 14px; line-height: 1.5;">
+              Chào bạn, bộ phim nằm trong danh sách yêu thích của bạn <strong>"${movie.title}"</strong> đã được lên lịch chiếu mới:
+            </p>
+            <div style="background: #eef2ff; border-left: 4px solid #4f46e5; padding: 16px; border-radius: 0 8px 8px 0; margin: 20px 0;">
+              <p style="margin: 0 0 8px 0; font-size: 15px; color: #1e1b4b;"><strong>⏰ Thời gian:</strong> <span style="color: #ef4444; font-weight: bold;">${formatTime(showtime.startTime)}</span></p>
+              <p style="margin: 0; font-size: 14px; color: #1e1b4b;"><strong>🏛️ Phòng chiếu:</strong> ${showtime.auditorium?.name || 'Đang cập nhật'}</p>
+            </div>
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/#/booking/${showtime._id}" style="display: inline-block; background: #4f46e5; color: #fff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold;">Đặt vé ngay 🎫</a>
+            </div>
+          </div>
+          <div style="background: #f9f9f9; padding: 16px; text-align: center; font-size: 12px; color: #aaa;">
+            © 2026 CinemaHCMUTE Team
+          </div>
+        </div>`;
+      await sendEmail(toEmail, subject, text, html);
+    } catch (err) {
+      console.error('Error sending new showtime email:', err);
+    }
   }
-}
+};
 module.exports = EmailService;

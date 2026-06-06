@@ -3,6 +3,7 @@ import { Provider } from 'react-redux'
 import './App.css'
 import store from './store/store.js'
 import { AuthProvider, useAuth } from './components/context/auth.context.jsx'
+import { SocketProvider } from './components/context/socket.context.jsx'
 import Header from './components/layout/header.jsx'
 import Footer from './components/layout/footer.jsx'
 import HomePage from './pages/home.jsx'
@@ -304,8 +305,10 @@ export default function App() {
   return (
     <Provider store={store}>
       <AuthProvider>
-        <AppShell />
-        <ToastContainer />
+        <SocketProvider>
+          <AppShell />
+          <ToastContainer />
+        </SocketProvider>
       </AuthProvider>
     </Provider>
   )

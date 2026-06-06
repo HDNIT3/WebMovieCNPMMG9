@@ -40,6 +40,9 @@ const initWebRoute = (app) => {
     const favoriteRouter = require('./FavoriteRouter');
     app.use('/favorites', favoriteRouter);
 
+    const notificationRouter = require('./NotificationRouter');
+    app.use('/notifications', notificationRouter);
+
     app.use('/', router);
 };
 
