@@ -215,7 +215,7 @@ const BookingService = {
 
     // Populate for response
     const populatedBooking = await Booking.findById(booking._id)
-      .populate('showtime')
+      .populate({ path: 'showtime', populate: { path: 'movie' } })
       .populate({ path: 'tickets', populate: { path: 'seat', populate: { path: 'seatType' } } })
       .populate({ path: 'bookingExtras', populate: { path: 'service' } })
       .populate('payment');
@@ -227,7 +227,37 @@ const BookingService = {
         .catch(err => console.error('Error sending cash counter invoice email:', err));
     }
 
-    return populatedBooking; // controller will wrap with ok()
+    // Notify admins in realtime
+    try {
+      const Notification = require('../models/notification');
+      const { sendToAdmins } = require('../config/socket');
+      const showtime = populatedBooking.showtime;
+      const movieTitle = showtime?.movie?.title || 'Phim';
+      const seatCount = populatedBooking.tickets?.length || 0;
+      const notifTitle = 'Đặt vé mới';
+      const notifContent = `Có đơn đặt vé mới cho phim "${movieTitle}" (${seatCount} ghế) - Tổng: ${populatedBooking.totalAmount?.toLocaleString('vi-VN') || 0}đ`;
+
+      const noti = await Notification.create({
+        title: notifTitle,
+        content: notifContent,
+        type: 'BOOKING',
+        targetAudience: 'ADMIN',
+        relatedId: booking._id,
+        onModel: 'Booking'
+      });
+
+      sendToAdmins('admin:notification', {
+        _id: noti._id,
+        title: notifTitle,
+        content: notifContent,
+        type: 'BOOKING',
+        createdAt: noti.createdAt
+      });
+    } catch (notiErr) {
+      console.warn('[NotificationService] Lỗi tạo thông báo booking:', notiErr.message);
+    }
+
+    return populatedBooking;
   },
 
   // 2. Complete payment

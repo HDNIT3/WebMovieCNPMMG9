@@ -1,7 +1,13 @@
 const Notification = require('../models/notification');
+const { sendToAll, sendToAdmins } = require('../config/socket');
+
+const ok = (res, data, message, statusCode = 200) =>
+  res.status(statusCode).json({ success: true, message, data });
+
+const fail = (res, message, statusCode = 400) =>
+  res.status(statusCode).json({ success: false, message, data: null });
 
 const NotificationController = {
-  // Lấy danh sách thông báo của người dùng (Bao gồm thông báo cá nhân + thông báo chung)
   getNotifications: async (req, res) => {
     try {
       const userId = req.user.id;
@@ -9,67 +15,41 @@ const NotificationController = {
       const page = parseInt(req.query.page) || 1;
       const skip = (page - 1) * limit;
 
-      // Query: lấy thông báo của riêng user hoặc thông báo global (userId = null)
       const list = await Notification.find({
-        $or: [
-          { userId: userId },
-          { userId: null }
-        ]
+        $or: [{ userId }, { userId: null }]
       })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit);
 
-      // Định dạng lại dữ liệu trả về cho client nhận biết trạng thái đã đọc
-      const formattedList = list.map(noti => {
-        let isRead = false;
-        if (noti.userId) {
-          isRead = noti.isRead;
-        } else {
-          isRead = noti.readBy.includes(userId);
-        }
-        
-        return {
-          _id: noti._id,
-          title: noti.title,
-          content: noti.content,
-          type: noti.type,
-          relatedId: noti.relatedId,
-          onModel: noti.onModel,
-          isRead: isRead,
-          createdAt: noti.createdAt
-        };
-      });
+      const formattedList = list.map((noti) => ({
+        _id: noti._id,
+        title: noti.title,
+        content: noti.content,
+        type: noti.type,
+        relatedId: noti.relatedId,
+        onModel: noti.onModel,
+        isRead: noti.userId ? noti.isRead : noti.readBy.includes(userId),
+        createdAt: noti.createdAt
+      }));
 
-      return res.status(200).json({
-        success: true,
-        message: 'Lấy danh sách thông báo thành công',
-        data: formattedList
-      });
+      return res.status(200).json({ success: true, message: 'Lấy danh sách thông báo thành công', data: formattedList });
     } catch (err) {
       return res.status(500).json({ success: false, message: err.message });
     }
   },
 
-  // Đánh dấu 1 thông báo là đã đọc
   readNotification: async (req, res) => {
     try {
       const { id } = req.params;
       const userId = req.user.id;
-
       const noti = await Notification.findById(id);
-      if (!noti) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy thông báo' });
-      }
+      if (!noti) return res.status(404).json({ success: false, message: 'Không tìm thấy thông báo' });
 
       if (noti.userId) {
-        // Thông báo cá nhân
         noti.isRead = true;
-      } else {
-        // Thông báo Global
-        if (!noti.readBy.includes(userId)) {
-          noti.readBy.push(userId);
-        }
+      } else if (!noti.readBy.includes(userId)) {
+        noti.readBy.push(userId);
       }
       await noti.save();
 
@@ -79,31 +59,139 @@ const NotificationController = {
     }
   },
 
-  // Đánh dấu tất cả là đã đọc
   readAllNotifications: async (req, res) => {
     try {
       const userId = req.user.id;
-
-      // 1. Đánh dấu đọc các thông báo cá nhân
-      await Notification.updateMany(
-        { userId: userId, isRead: false },
-        { $set: { isRead: true } }
-      );
-
-      // 2. Đánh dấu đọc các thông báo global chưa đọc
-      const unreadGlobals = await Notification.find({
-        userId: null,
-        readBy: { $ne: userId }
-      });
-
-      for (const globalNoti of unreadGlobals) {
-        globalNoti.readBy.push(userId);
-        await globalNoti.save();
+      await Notification.updateMany({ userId, isRead: false }, { $set: { isRead: true } });
+      const unreadGlobals = await Notification.find({ userId: null, readBy: { $ne: userId } });
+      for (const n of unreadGlobals) {
+        n.readBy.push(userId);
+        await n.save();
       }
-
       return res.status(200).json({ success: true, message: 'Đã đánh dấu đọc tất cả thông báo' });
     } catch (err) {
       return res.status(500).json({ success: false, message: err.message });
+    }
+  },
+
+  getAdminNotifications: async (req, res) => {
+    try {
+      const page = Math.max(parseInt(req.query.page) || 1, 1);
+      const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+      const skip = (page - 1) * limit;
+      const filter = { targetAudience: 'ADMIN', type: { $in: ['BOOKING', 'REVIEW'] } };
+
+      const [items, total, unreadCount] = await Promise.all([
+        Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+        Notification.countDocuments(filter),
+        Notification.countDocuments({ ...filter, readBy: { $ne: req.user.id } })
+      ]);
+
+      return ok(res, { items, total, page, totalPages: Math.ceil(total / limit) || 1, unreadCount }, 'Lấy thông báo admin thành công!');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  markAllAdminRead: async (req, res) => {
+    try {
+      await Notification.updateMany(
+        { targetAudience: 'ADMIN', type: { $in: ['BOOKING', 'REVIEW'] }, readBy: { $ne: req.user.id } },
+        { $addToSet: { readBy: req.user.id } }
+      );
+      return ok(res, null, 'Đã đánh dấu tất cả đã đọc.');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  markOneRead: async (req, res) => {
+    try {
+      await Notification.findByIdAndUpdate(req.params.id, { $addToSet: { readBy: req.user.id } });
+      return ok(res, null, 'Đã đánh dấu đã đọc.');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  getAdminBroadcasts: async (req, res) => {
+    try {
+      const page = Math.max(parseInt(req.query.page) || 1, 1);
+      const limit = Math.min(parseInt(req.query.limit) || 15, 50);
+      const skip = (page - 1) * limit;
+      const filter = { type: 'BROADCAST', targetAudience: 'ALL' };
+
+      const [items, total] = await Promise.all([
+        Notification.find(filter)
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .populate('sentBy', 'username firstName lastName email')
+          .lean(),
+        Notification.countDocuments(filter)
+      ]);
+
+      return ok(res, { items, total, page, totalPages: Math.ceil(total / limit) || 1 }, 'Lấy lịch sử broadcast thành công!');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  createBroadcast: async (req, res) => {
+    try {
+      const { title, content } = req.body;
+      if (!title?.trim()) return fail(res, 'Tiêu đề không được trống.');
+      if (!content?.trim()) return fail(res, 'Nội dung không được trống.');
+
+      const notification = new Notification({
+        title: title.trim(),
+        content: content.trim(),
+        type: 'BROADCAST',
+        targetAudience: 'ALL',
+        sentBy: req.user.id
+      });
+      await notification.save();
+      await notification.populate('sentBy', 'username firstName lastName');
+
+      sendToAll('notification', {
+        _id: notification._id,
+        title: notification.title,
+        content: notification.content,
+        type: 'BROADCAST',
+        createdAt: notification.createdAt
+      });
+
+      return ok(res, notification, 'Đã gửi thông báo đến toàn bộ người dùng!', 201);
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  getUserNotifications: async (req, res) => {
+    try {
+      const page = Math.max(parseInt(req.query.page) || 1, 1);
+      const limit = Math.min(parseInt(req.query.limit) || 15, 50);
+      const skip = (page - 1) * limit;
+      const filter = { type: 'BROADCAST', targetAudience: 'ALL' };
+
+      const [items, total, unreadCount] = await Promise.all([
+        Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+        Notification.countDocuments(filter),
+        Notification.countDocuments({ ...filter, readBy: { $ne: req.user.id } })
+      ]);
+
+      return ok(res, { items, total, page, totalPages: Math.ceil(total / limit) || 1, unreadCount }, 'Lấy thông báo thành công!');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  markBroadcastRead: async (req, res) => {
+    try {
+      await Notification.findByIdAndUpdate(req.params.id, { $addToSet: { readBy: req.user.id } });
+      return ok(res, null, 'Đã đánh dấu đã đọc.');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
     }
   }
 };

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../context/auth.context.jsx'
 import AdminDashboard from '../../pages/admin/AdminDashboard.jsx'
 import AdminMovies from '../../pages/admin/AdminMovies.jsx'
@@ -14,11 +14,29 @@ import AdminPromotions from '../../pages/admin/AdminPromotions.jsx'
 import AdminPayments from '../../pages/admin/AdminPayments.jsx'
 import AdminReviews from '../../pages/admin/AdminReviews.jsx'
 import AdminUserPoints from '../../pages/admin/AdminUserPoints.jsx'
+import AdminNotifications from '../../pages/admin/AdminNotifications.jsx'
 
 export default function AdminLayout({ activePage, onNavigate }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [notiBadge, setNotiBadge] = useState(0)
   const { user, isAdmin, isStaff, logout } = useAuth()
+
+  // Realtime badge count
+  useEffect(() => {
+    const handler = () => {
+      if (activePage !== '/admin/notifications') {
+        setNotiBadge((c) => c + 1)
+      }
+    }
+    window.addEventListener('admin:new-notification', handler)
+    return () => window.removeEventListener('admin:new-notification', handler)
+  }, [activePage])
+
+  // Reset badge khi vào trang thông báo
+  useEffect(() => {
+    if (activePage === '/admin/notifications') setNotiBadge(0)
+  }, [activePage])
 
   const handleLogout = async () => {
     await logout()
@@ -43,6 +61,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/admin/payments', label: 'Thanh toán', icon: '💳' },
       { to: '/admin/reviews', label: 'Đánh giá phim', icon: '⭐' },
       { to: '/admin/user-points', label: 'Quản lý điểm', icon: '🏆' },
+      { to: '/admin/notifications', label: 'Thông báo', icon: '🔔', badge: notiBadge },
     ]
   } else if (isStaff) {
     adminTabs = [
@@ -84,6 +103,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/staff/payments': return <AdminPayments />
       case '/admin/reviews':
       case '/staff/reviews': return <AdminReviews />
+      case '/admin/notifications': return <AdminNotifications />
       case '/admin/user-points': return <AdminUserPoints />
       case '/admin/profile':
       case '/staff/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
@@ -127,6 +147,11 @@ export default function AdminLayout({ activePage, onNavigate }) {
                   >
                     <span className="fs-6">{item.icon}</span>
                     {isSidebarOpen ? <span className="small fw-semibold text-truncate">{item.label}</span> : null}
+                    {item.badge > 0 && (
+                      <span className="badge bg-danger rounded-pill ms-auto" style={{ fontSize: '0.6rem', minWidth: '18px' }}>
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
+                    )}
                   </button>
                 </li>
               )
