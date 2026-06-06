@@ -2,12 +2,20 @@ const express = require('express');
 const router = express.Router();
 const NotificationController = require('../controllers/NotificationController');
 const jwtAuth = require('../middleware/jwtAuth');
+const authorize = require('../middleware/RoleAuth');
 
-// Bảo vệ toàn bộ route thông báo bằng xác thực JWT
 router.use(jwtAuth);
 
 router.get('/', NotificationController.getNotifications);
 router.put('/read-all', NotificationController.readAllNotifications);
 router.put('/:id/read', NotificationController.readNotification);
+router.get('/user/list', NotificationController.getUserNotifications);
+router.patch('/user/:id/read', NotificationController.markBroadcastRead);
+
+router.get('/admin/list', authorize(['ADMIN', 'STAFF']), NotificationController.getAdminNotifications);
+router.patch('/admin/read-all', authorize(['ADMIN', 'STAFF']), NotificationController.markAllAdminRead);
+router.patch('/admin/:id/read', authorize(['ADMIN', 'STAFF']), NotificationController.markOneRead);
+router.get('/admin/broadcasts', authorize(['ADMIN']), NotificationController.getAdminBroadcasts);
+router.post('/admin/broadcast', authorize(['ADMIN']), NotificationController.createBroadcast);
 
 module.exports = router;

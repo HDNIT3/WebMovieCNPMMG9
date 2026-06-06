@@ -77,7 +77,6 @@ const ReviewService = {
 
     await review.save();
 
-    // Tích điểm lần đầu đánh giá phim - bọc try/catch để review không bị ảnh hưởng nếu lỗi điểm
     try {
       await PointService.awardFirstReviewPoints(
         userId,
@@ -87,6 +86,34 @@ const ReviewService = {
       );
     } catch (pointErr) {
       console.warn('[PointService] Lỗi tích điểm (review vẫn thành công):', pointErr.message);
+    }
+
+    // Notify admins in realtime
+    try {
+      const Notification = require('../models/notification');
+      const { sendToAdmins } = require('../config/socket');
+      const movieTitle = showtime.movie?.title || 'Phim';
+      const notifTitle = 'Đánh giá phim mới';
+      const notifContent = `Có đánh giá mới cho phim "${movieTitle}" - ${rating} sao${comment ? `: "${comment.slice(0, 60)}${comment.length > 60 ? '...' : ''}"` : ''}`;
+
+      const noti = await Notification.create({
+        title: notifTitle,
+        content: notifContent,
+        type: 'REVIEW',
+        targetAudience: 'ADMIN',
+        relatedId: review._id,
+        onModel: 'Review'
+      });
+
+      sendToAdmins('admin:notification', {
+        _id: noti._id,
+        title: notifTitle,
+        content: notifContent,
+        type: 'REVIEW',
+        createdAt: noti.createdAt
+      });
+    } catch (notiErr) {
+      console.warn('[NotificationService] Lỗi tạo thông báo review:', notiErr.message);
     }
 
     return await Review.findById(review._id)
