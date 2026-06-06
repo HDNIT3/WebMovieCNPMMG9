@@ -132,7 +132,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
           </div>
         </div>
 
-        <nav className="flex-grow-1 p-3">
+        <nav className="flex-grow-1 p-3 sidebar-nav" style={{ overflowY: 'auto' }}>
           <ul className="nav flex-column gap-2">
             {adminTabs.map((item) => {
               const isActive = activePage === item.to || (activePage.startsWith('/admin') && item.to === '/admin/dashboard' && activePage === '/admin') || (activePage.startsWith('/staff') && item.to === '/staff/dashboard' && activePage === '/staff')
@@ -159,13 +159,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
           </ul>
         </nav>
 
-        <div className="p-3 border-top border-secondary-subtle">
-          {isSidebarOpen ? (
-            <div className="small text-light-emphasis">Hệ thống quản trị rạp phim</div>
-          ) : (
-            <div className="text-center small text-light-emphasis">SYS</div>
-          )}
-        </div>
+
       </aside>
 
       <div className="flex-grow-1 d-flex flex-column min-w-0" style={{ height: '100vh', overflow: 'hidden' }}>

@@ -39,5 +39,12 @@ export const notificationApi = {
   createBroadcast: (data) => requestJson('/notifications/admin/broadcast', {
     method: 'POST',
     body: JSON.stringify(data)
+  }),
+  updateBroadcast: (id, data) => requestJson(`/notifications/admin/broadcast/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  deleteBroadcast: (id) => requestJson(`/notifications/admin/broadcast/${id}`, {
+    method: 'DELETE'
   })
 }

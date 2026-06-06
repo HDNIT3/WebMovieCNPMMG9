@@ -17,5 +17,7 @@ router.patch('/admin/read-all', authorize(['ADMIN', 'STAFF']), NotificationContr
 router.patch('/admin/:id/read', authorize(['ADMIN', 'STAFF']), NotificationController.markOneRead);
 router.get('/admin/broadcasts', authorize(['ADMIN']), NotificationController.getAdminBroadcasts);
 router.post('/admin/broadcast', authorize(['ADMIN']), NotificationController.createBroadcast);
+router.put('/admin/broadcast/:id', authorize(['ADMIN']), NotificationController.updateBroadcast);
+router.delete('/admin/broadcast/:id', authorize(['ADMIN']), NotificationController.deleteBroadcast);
 
 module.exports = router;
