@@ -166,6 +166,50 @@ const NotificationController = {
       return fail(res, err.message || 'Lỗi server.', 500);
     }
   },
+  
+  updateBroadcast: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { title, content } = req.body;
+      if (!title?.trim()) return fail(res, 'Tiêu đề không được trống.');
+      if (!content?.trim()) return fail(res, 'Nội dung không được trống.');
+
+      const notification = await Notification.findOneAndUpdate(
+        { _id: id, type: 'BROADCAST' },
+        { title: title.trim(), content: content.trim(), readBy: [] },
+        { new: true }
+      ).populate('sentBy', 'username firstName lastName email');
+
+      if (!notification) {
+        return fail(res, 'Không tìm thấy broadcast hoặc không có quyền chỉnh sửa.', 404);
+      }
+
+      sendToAll('notification', {
+        _id: notification._id,
+        title: notification.title,
+        content: notification.content,
+        type: 'BROADCAST',
+        createdAt: notification.createdAt
+      });
+
+      return ok(res, notification, 'Cập nhật broadcast thành công!');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  deleteBroadcast: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const notification = await Notification.findOneAndDelete({ _id: id, type: 'BROADCAST' });
+      if (!notification) {
+        return fail(res, 'Không tìm thấy broadcast để xóa.', 404);
+      }
+      return ok(res, null, 'Xóa broadcast thành công!');
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
 
   getUserNotifications: async (req, res) => {
     try {

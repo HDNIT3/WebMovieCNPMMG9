@@ -5,6 +5,7 @@ export default function NotificationBell({ navigateToPage }) {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
+  const [selectedNoti, setSelectedNoti] = useState(null)
   const dropdownRef = useRef(null)
 
   const fetchNotifications = async () => {
@@ -69,6 +70,8 @@ export default function NotificationBell({ navigateToPage }) {
       navigateToPage(`/movie/${noti.relatedId}`)
     } else if (noti.type === 'NEW_SHOWTIME' && noti.relatedId) {
       navigateToPage(`/booking/${noti.relatedId}`)
+    } else {
+      setSelectedNoti(noti)
     }
   }
 
@@ -152,6 +155,95 @@ export default function NotificationBell({ navigateToPage }) {
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+      {selectedNoti && (
+        <div 
+          className="modal show d-block" 
+          style={{ 
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(0,0,0,0.7)', 
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+          onClick={() => setSelectedNoti(null)}
+        >
+          <div 
+            className="modal-dialog modal-dialog-centered"
+            style={{ width: '450px', maxWidth: '90%' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div 
+              className="modal-content border-0 shadow-lg text-white" 
+              style={{ 
+                borderRadius: '16px', 
+                backgroundColor: '#1e293b',
+                border: '1px solid #334155'
+              }}
+            >
+              <div className="modal-header border-bottom border-secondary d-flex justify-content-between align-items-center p-3 pb-2" style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #334155' }}>
+                <h5 className="modal-title fw-bold m-0" style={{ fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>{selectedNoti.type === 'BROADCAST' ? '📢' : '🔔'}</span>
+                  <span>{selectedNoti.type === 'BROADCAST' ? 'Thông báo hệ thống' : 'Chi tiết thông báo'}</span>
+                </h5>
+                <button 
+                  type="button" 
+                  className="btn-close btn-close-white shadow-none" 
+                  onClick={() => setSelectedNoti(null)}
+                  style={{ background: 'none', border: 'none', color: '#fff', fontSize: '18px', cursor: 'pointer', padding: 0 }}
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="modal-body p-3">
+                <h4 className="fw-bold mb-2 text-warning" style={{ fontSize: '15px', color: '#fbbf24', marginTop: 0, marginBottom: '8px' }}>
+                  {selectedNoti.title}
+                </h4>
+                <div 
+                  className="p-3 rounded-3 text-light" 
+                  style={{ 
+                    whiteSpace: 'pre-line', 
+                    fontSize: '13.5px', 
+                    backgroundColor: '#0f172a',
+                    border: '1px solid #1e293b',
+                    lineHeight: '1.5',
+                    maxHeight: '300px',
+                    overflowY: 'auto'
+                  }}
+                >
+                  {selectedNoti.content}
+                </div>
+                <div className="text-muted mt-3 text-end" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '12px' }}>
+                  Thời gian: {new Date(selectedNoti.createdAt).toLocaleString('vi-VN')}
+                </div>
+              </div>
+              <div className="modal-footer border-top border-secondary p-2 d-flex justify-content-end" style={{ borderTop: '1px solid #334155', display: 'flex', justifyContent: 'flex-end' }}>
+                <button 
+                  type="button" 
+                  className="btn btn-warning btn-sm fw-bold shadow-none" 
+                  onClick={() => setSelectedNoti(null)}
+                  style={{ 
+                    backgroundColor: '#fbbf24', 
+                    border: 'none', 
+                    color: '#000', 
+                    padding: '6px 16px', 
+                    borderRadius: '8px', 
+                    fontSize: '13px', 
+                    fontWeight: 'bold',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

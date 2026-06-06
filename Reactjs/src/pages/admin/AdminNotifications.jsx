@@ -37,6 +37,15 @@ export default function AdminNotifications() {
   const [sending, setSending] = useState(false)
   const [sendResult, setSendResult] = useState(null)
 
+  const [selectedBroadcast, setSelectedBroadcast] = useState(null)
+  const [showModal, setShowModal] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
+  const [editContent, setEditContent] = useState('')
+  const [updating, setUpdating] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [modalResult, setModalResult] = useState(null)
+ 
   const [activeTab, setActiveTab] = useState('incoming')
   const listRef = useRef(null)
 
@@ -166,6 +175,69 @@ export default function AdminNotifications() {
     }
   }
 
+  const handleOpenDetails = (b) => {
+    setSelectedBroadcast(b)
+    setEditTitle(b.title || '')
+    setEditContent(b.content || '')
+    setIsEditing(false)
+    setModalResult(null)
+    setShowModal(true)
+  }
+
+  const handleCloseModal = () => {
+    setShowModal(false)
+    setSelectedBroadcast(null)
+    setModalResult(null)
+  }
+
+  const handleUpdateBroadcast = async (e) => {
+    e.preventDefault()
+    if (!selectedBroadcast?._id) return
+    if (!editTitle.trim() || !editContent.trim()) return
+    setUpdating(true)
+    setModalResult(null)
+    try {
+      await notificationApi.updateBroadcast(selectedBroadcast._id, {
+        title: editTitle.trim(),
+        content: editContent.trim()
+      })
+      
+      // Update local broadcasts state
+      setBroadcasts((prev) =>
+        prev.map((item) => (item._id === selectedBroadcast._id ? { ...item, title: editTitle.trim(), content: editContent.trim() } : item))
+      )
+      
+      setModalResult({ ok: true, message: 'Cập nhật thành công!' })
+      setIsEditing(false)
+      // Update selected broadcast
+      setSelectedBroadcast((prev) => ({ ...prev, title: editTitle.trim(), content: editContent.trim() }))
+    } catch (err) {
+      setModalResult({ ok: false, message: err.message || 'Cập nhật thất bại.' })
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  const handleDeleteBroadcast = async () => {
+    if (!selectedBroadcast?._id) return
+    if (!window.confirm('Bạn có chắc chắn muốn xóa thông báo broadcast này không? Người dùng sẽ không thể xem lại thông báo này nữa.')) return
+    setDeleting(true)
+    setModalResult(null)
+    try {
+      await notificationApi.deleteBroadcast(selectedBroadcast._id)
+      
+      // Update list
+      setBroadcasts((prev) => prev.filter((item) => item._id !== selectedBroadcast._id))
+      setBroadcastTotal((prev) => Math.max(0, prev - 1))
+      
+      handleCloseModal()
+    } catch (err) {
+      setModalResult({ ok: false, message: err.message || 'Xóa thất bại.' })
+    } finally {
+      setDeleting(false)
+    }
+  }
+ 
   const allIncoming = [...realtimeQueue, ...incoming]
 
   return (
@@ -463,7 +535,20 @@ export default function AdminNotifications() {
                           ? `${b.sentBy.firstName} ${b.sentBy.lastName || ''}`.trim()
                           : b.sentBy?.username || b.sentBy?.email || 'Admin'
                         return (
-                          <div key={b._id} className="card border-0 shadow-sm">
+                          <div
+                            key={b._id}
+                            onClick={() => handleOpenDetails(b)}
+                            className="card border-0 shadow-sm"
+                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = 'translateY(-2px)'
+                              e.currentTarget.style.boxShadow = '0 0.5rem 1rem rgba(0, 0, 0, 0.15)'
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = 'translateY(0)'
+                              e.currentTarget.style.boxShadow = 'none'
+                            }}
+                          >
                             <div className="card-body p-3">
                               <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
                                 <div className="d-flex align-items-center gap-2">
@@ -507,6 +592,136 @@ export default function AdminNotifications() {
           )}
         </div>
       </div>
+
+      {showModal && selectedBroadcast && (
+        <div className="modal show d-block" style={{ background: 'rgba(0,0,0,0.5)', zIndex: 1050 }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow-lg text-dark" style={{ borderRadius: '16px' }}>
+              <div className="modal-header border-bottom-0 pb-0">
+                <h5 className="modal-title fw-bold">
+                  {isEditing ? '📝 Sửa Thông Báo Broadcast' : '📢 Chi Tiết Broadcast'}
+                </h5>
+                <button type="button" className="btn-close" onClick={handleCloseModal} disabled={updating || deleting} />
+              </div>
+              <div className="modal-body pt-3">
+                {modalResult && (
+                  <div className={`alert ${modalResult.ok ? 'alert-success' : 'alert-danger'} py-2 px-3 small mb-3`}>
+                    {modalResult.ok ? '✅ ' : '❌ '}{modalResult.message}
+                  </div>
+                )}
+
+                {isEditing ? (
+                  <form onSubmit={handleUpdateBroadcast}>
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold small">Tiêu đề thông báo *</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="VD: Khuyến mãi đặc biệt..."
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        maxLength={120}
+                        required
+                        disabled={updating}
+                      />
+                      <div className="text-end text-muted small mt-1" style={{ fontSize: '0.72rem' }}>{editTitle.length}/120</div>
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold small">Nội dung thông báo *</label>
+                      <textarea
+                        className="form-control"
+                        rows={5}
+                        placeholder="VD: Giảm giá..."
+                        value={editContent}
+                        onChange={(e) => setEditContent(e.target.value)}
+                        maxLength={500}
+                        required
+                        disabled={updating}
+                      />
+                      <div className="text-end text-muted small mt-1" style={{ fontSize: '0.72rem' }}>{editContent.length}/500</div>
+                    </div>
+
+                    <div className="d-flex gap-2 justify-content-end border-top pt-3 mt-3">
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm px-3"
+                        onClick={() => { setIsEditing(false); setModalResult(null); }}
+                        disabled={updating}
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm px-3 fw-bold"
+                        disabled={updating || !editTitle.trim() || !editContent.trim()}
+                      >
+                        {updating ? (
+                          <><span className="spinner-border spinner-border-sm me-2" />Đang lưu...</>
+                        ) : 'Lưu thay đổi'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div>
+                    <div className="mb-3">
+                      <span className="badge bg-success mb-2" style={{ fontSize: '0.7rem' }}>BROADCAST</span>
+                      <h4 className="h5 fw-bold text-dark mb-1">{selectedBroadcast.title}</h4>
+                      <small className="text-muted">{formatDateTime(selectedBroadcast.createdAt)}</small>
+                    </div>
+
+                    <div className="p-3 bg-light rounded-3 mb-3 text-secondary" style={{ whiteSpace: 'pre-line', fontSize: '0.9rem' }}>
+                      {selectedBroadcast.content}
+                    </div>
+
+                    <div className="d-flex flex-column gap-1 border-top pt-3 mb-2" style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                      <div className="d-flex align-items-center gap-1">
+                        <span>👤 Gửi bởi:</span>
+                        <strong className="text-dark">
+                          {selectedBroadcast.sentBy?.firstName
+                            ? `${selectedBroadcast.sentBy.firstName} ${selectedBroadcast.sentBy.lastName || ''}`.trim()
+                            : selectedBroadcast.sentBy?.username || selectedBroadcast.sentBy?.email || 'Admin'}
+                        </strong>
+                      </div>
+                      <div className="d-flex align-items-center gap-1">
+                        <span>👁️ Người đã đọc:</span>
+                        <strong className="text-dark">{selectedBroadcast.readBy?.length || 0} người</strong>
+                      </div>
+                    </div>
+
+                    <div className="d-flex gap-2 justify-content-between border-top pt-3 mt-3">
+                      <button
+                        type="button"
+                        className="btn btn-outline-danger btn-sm d-flex align-items-center gap-1"
+                        onClick={handleDeleteBroadcast}
+                        disabled={deleting}
+                      >
+                        🗑️ Xóa
+                      </button>
+                      <div className="d-flex gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-outline-primary btn-sm px-3"
+                          onClick={() => setIsEditing(true)}
+                        >
+                          ✏️ Sửa
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm px-3"
+                          onClick={handleCloseModal}
+                        >
+                          Đóng
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`
         @keyframes slideInFav {
