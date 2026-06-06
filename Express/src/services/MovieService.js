@@ -151,6 +151,39 @@ const MovieService = {
             genres,
         });
 
+        // Trigger thông báo realtime & email
+        const Notification = require('../models/notification');
+        const User = require('../models/user');
+        const socketManager = require('../config/socket');
+        const EmailService = require('./EmailService');
+
+        Notification.create({
+            title: 'Phim mới ra mắt! 🎬',
+            content: `Bộ phim "${createdMovie.title}" đã được thêm vào hệ thống. Xem ngay!`,
+            type: 'NEW_MOVIE',
+            relatedId: createdMovie._id,
+            onModel: 'Movie'
+        }).then((notification) => {
+            // Gửi qua WebSocket
+            socketManager.sendToAll('notification', notification);
+
+            // Gửi Email bất đồng bộ
+            process.nextTick(async () => {
+                try {
+                    const activeUsers = await User.find({ status: 'ACTIVE', email: { $exists: true } }).select('email');
+                    for (const u of activeUsers) {
+                        EmailService.sendNewMovieNotification(u.email, createdMovie).catch(err => 
+                            console.error(`Lỗi gửi mail phim mới cho ${u.email}:`, err)
+                        );
+                    }
+                } catch (err) {
+                    console.error('Lỗi lấy danh sách user để gửi mail phim mới:', err);
+                }
+            });
+        }).catch((err) => {
+            console.error('Lỗi tạo thông báo phim mới:', err);
+        });
+
         return MovieService.getMovieById(createdMovie._id);
     },
 

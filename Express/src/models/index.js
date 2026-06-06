@@ -13,6 +13,7 @@ const Ticket = require('./ticket');
 const BookingExtra = require('./bookingExtra');
 const Payment = require('./payment');
 const Review = require('./review');
+const Notification = require('./notification');
 
 module.exports = {
   User,
@@ -30,5 +31,6 @@ module.exports = {
   BookingExtra,
   Payment,
   Review,
+  Notification,
 };
 

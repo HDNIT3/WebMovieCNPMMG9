@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../context/auth.context.jsx'
+import NotificationBell from './NotificationBell.jsx'
 
 function Avatar({ name, avatarUrl }) {
   const initials = (name || 'MV')
@@ -65,98 +66,102 @@ export default function Header({ searchTerm, onSearchChange, onLoginClick, onReg
           </div>
         </div>
 
-        <div className="header-actions order-4 order-lg-4">
+        <div className="header-actions order-4 order-lg-4 d-flex align-items-center gap-2">
           {isAuthenticated ? (
-            <div className="profile-menu">
-              <button
-                type="button"
-                className="btn btn-profile"
-                onClick={() => setProfileMenuOpen((current) => !current)}
-              >
-                <Avatar name={profileName} avatarUrl={user?.avatarUrl} />
-                <span className="d-none d-md-inline text-start">
-                  <strong>{profileName}</strong>
-                  <small>Tài khoản</small>
-                </span>
-                <span className="dropdown-caret">▾</span>
-              </button>
+            <>
+              <NotificationBell navigateToPage={onNavigatePage || onNavigateHome} />
+              
+              <div className="profile-menu">
+                <button
+                  type="button"
+                  className="btn btn-profile"
+                  onClick={() => setProfileMenuOpen((current) => !current)}
+                >
+                  <Avatar name={profileName} avatarUrl={user?.avatarUrl} />
+                  <span className="d-none d-md-inline text-start">
+                    <strong>{profileName}</strong>
+                    <small>Tài khoản</small>
+                  </span>
+                  <span className="dropdown-caret">▾</span>
+                </button>
 
-              {profileMenuOpen ? (
-                <div className="profile-dropdown shadow-lg">
-                  <div className="profile-summary">
-                    <Avatar name={profileName} avatarUrl={user?.avatarUrl} />
-                    <div>
-                      <strong>{profileName}</strong>
-                      <p>{user?.role === 'ADMIN' ? 'Quản trị viên' : user?.role === 'STAFF' ? 'Nhân viên' : 'Người xem'}</p>
+                {profileMenuOpen ? (
+                  <div className="profile-dropdown shadow-lg">
+                    <div className="profile-summary">
+                      <Avatar name={profileName} avatarUrl={user?.avatarUrl} />
+                      <div>
+                        <strong>{profileName}</strong>
+                        <p>{user?.role === 'ADMIN' ? 'Quản trị viên' : user?.role === 'STAFF' ? 'Nhân viên' : 'Người xem'}</p>
+                      </div>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="dropdown-item-custom"
-                    onClick={() => {
-                      onNavigateHome(profilePage)
-                      setProfileMenuOpen(false)
-                    }}
-                  >
-                    {isManager ? 'Trang quản trị' : 'Hồ sơ của tôi'}
-                  </button>
-                  <button
-                    type="button"
-                    className="dropdown-item-custom"
-                    onClick={() => {
-                      onNavigateHome('/my-tickets')
-                      setProfileMenuOpen(false)
-                    }}
-                  >
-                    Vé của tôi 🎟️
-                  </button>
-                  {!isManager && (
                     <button
                       type="button"
                       className="dropdown-item-custom"
                       onClick={() => {
-                        onNavigateHome('/user/points')
+                        onNavigateHome(profilePage)
                         setProfileMenuOpen(false)
                       }}
                     >
-                      Điểm tích lũy ⭐
+                      {isManager ? 'Trang quản trị' : 'Hồ sơ của tôi'}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="dropdown-item-custom"
-                    onClick={() => {
-                      onNavigateHome('/user/favorites')
-                      setProfileMenuOpen(false)
-                    }}
-                  >
-                    Phim yêu thích ❤️
-                  </button>
-                  <button
-                    type="button"
-                    className="dropdown-item-custom"
-                    onClick={() => {
-                      onNavigateHome('/user/watch-history')
-                      setProfileMenuOpen(false)
-                    }}
-                  >
-                    Lịch sử đã xem 🎬
-                  </button>
-                  <button
-                    type="button"
-                    className="dropdown-item-custom dropdown-item-custom--danger"
-                    onClick={async () => {
-                      await logout()
-                      setProfileMenuOpen(false)
-                      onFlash('Bạn đã đăng xuất khỏi thiết bị này.', 'info')
-                      onNavigateHome()
-                    }}
-                  >
-                    Đăng xuất
-                  </button>
-                </div>
-              ) : null}
-            </div>
+                    <button
+                      type="button"
+                      className="dropdown-item-custom"
+                      onClick={() => {
+                        onNavigateHome('/my-tickets')
+                        setProfileMenuOpen(false)
+                      }}
+                    >
+                      Vé của tôi 🎟️
+                    </button>
+                    {!isManager && (
+                      <button
+                        type="button"
+                        className="dropdown-item-custom"
+                        onClick={() => {
+                          onNavigateHome('/user/points')
+                          setProfileMenuOpen(false)
+                        }}
+                      >
+                        Điểm tích lũy ⭐
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="dropdown-item-custom"
+                      onClick={() => {
+                        onNavigateHome('/user/favorites')
+                        setProfileMenuOpen(false)
+                      }}
+                    >
+                      Phim yêu thích ❤️
+                    </button>
+                    <button
+                      type="button"
+                      className="dropdown-item-custom"
+                      onClick={() => {
+                        onNavigateHome('/user/watch-history')
+                        setProfileMenuOpen(false)
+                      }}
+                    >
+                      Lịch sử đã xem 🎬
+                    </button>
+                    <button
+                      type="button"
+                      className="dropdown-item-custom dropdown-item-custom--danger"
+                      onClick={async () => {
+                        await logout()
+                        setProfileMenuOpen(false)
+                        onFlash('Bạn đã đăng xuất khỏi thiết bị này.', 'info')
+                        onNavigateHome()
+                      }}
+                    >
+                      Đăng xuất
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </>
           ) : (
             <>
               <button type="button" className="btn btn-login" onClick={onLoginClick}>
