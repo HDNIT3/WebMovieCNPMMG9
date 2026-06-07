@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema(
     positionId:  { type: String },
     status:        { type: String, enum: ['PENDING', 'ACTIVE', 'INACTIVE'], default: 'PENDING' },
     loyaltyPoints: { type: Number, default: 0 },
+    lastLoginAt:   { type: Date, default: null },
     favorites: [
       {
         type: mongoose.Schema.Types.ObjectId,
