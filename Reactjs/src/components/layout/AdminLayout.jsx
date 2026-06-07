@@ -15,6 +15,8 @@ import AdminPayments from '../../pages/admin/AdminPayments.jsx'
 import AdminReviews from '../../pages/admin/AdminReviews.jsx'
 import AdminUserPoints from '../../pages/admin/AdminUserPoints.jsx'
 import AdminNotifications from '../../pages/admin/AdminNotifications.jsx'
+import AdminStatistics from '../../pages/admin/AdminStatistics.jsx'
+import AdminRevenueStats from '../../pages/admin/AdminRevenueStats.jsx'
 
 export default function AdminLayout({ activePage, onNavigate }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
@@ -49,12 +51,13 @@ export default function AdminLayout({ activePage, onNavigate }) {
   let adminTabs = []
   if (isAdmin) {
     adminTabs = [
-      { to: '/admin/dashboard', label: 'Tổng quan', icon: '📊' },
+      { to: '/admin/statistics', label: 'Tổng quan', icon: '📊' },
+      { to: '/admin/revenue-stats', label: 'Doanh thu', icon: '💰' },
       { to: '/admin/users', label: 'Quản lí người dùng', icon: '👥' },
       { to: '/admin/movies', label: 'Quản lý Phim', icon: '🎬' },
       { to: '/admin/genres', label: 'Thể loại', icon: '🗂️' },
       { to: '/admin/seat-types', label: 'Loại Ghế', icon: '💺' },
-      { to: '/admin/auditoriums', label: 'Phòng Chiếu', icon: '🏛️' },
+      { to: '/admin/auditoriums', label: 'Phòng Chiếu', icon: '🏗️' },
       { to: '/admin/showtimes', label: 'Lịch Chiếu', icon: '📅' },
       { to: '/admin/services', label: 'Dịch vụ', icon: '🍿' },
       { to: '/admin/promotions', label: 'Khuyến mãi', icon: '🎁' },
@@ -82,7 +85,9 @@ export default function AdminLayout({ activePage, onNavigate }) {
   const renderContent = () => {
     switch (activePage) {
       case '/admin/dashboard':
-      case '/staff/dashboard': return <AdminDashboard />
+      case '/staff/dashboard':
+      case '/admin/statistics': return <AdminStatistics />
+      case '/admin/revenue-stats': return <AdminRevenueStats />
       case '/admin/users': return <AdminUsers />
       case '/admin/movies':
       case '/staff/movies': return <AdminMovies />
@@ -105,9 +110,11 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/staff/reviews': return <AdminReviews />
       case '/admin/notifications': return <AdminNotifications />
       case '/admin/user-points': return <AdminUserPoints />
+      case '/admin/statistics': return <AdminStatistics />
+      case '/admin/revenue-stats': return <AdminRevenueStats />
       case '/admin/profile':
       case '/staff/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
-      default: return <AdminDashboard />
+      default: return <AdminStatistics />
     }
   }
 

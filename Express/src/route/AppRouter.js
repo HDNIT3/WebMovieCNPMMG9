@@ -43,6 +43,9 @@ const initWebRoute = (app) => {
     const notificationRouter = require('./NotificationRouter');
     app.use('/notifications', notificationRouter);
 
+    const statisticsRouter = require('./StatisticsRouter');
+    app.use('/statistics', statisticsRouter);
+
     app.use('/', router);
 };
 

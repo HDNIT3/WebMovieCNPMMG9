@@ -77,9 +77,9 @@ const AuthService = {
             status: 'ACTIVE',
         };
 
-        if (pendingData.username)    userData.username    = pendingData.username;
-        if (pendingData.firstName)   userData.firstName   = pendingData.firstName;
-        if (pendingData.lastName)    userData.lastName    = pendingData.lastName;
+        if (pendingData.username) userData.username = pendingData.username;
+        if (pendingData.firstName) userData.firstName = pendingData.firstName;
+        if (pendingData.lastName) userData.lastName = pendingData.lastName;
         if (pendingData.phoneNumber) userData.phoneNumber = pendingData.phoneNumber;
 
         await User.create(userData);
@@ -126,6 +126,10 @@ const AuthService = {
 
         await RefreshToken.create({ RefreshToken: refreshToken, expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), revoked: false });
         console.log('Saved refresh token to database');
+
+        // Cập nhật thời gian đăng nhập gần nhất (cho thống kê)
+        await User.updateOne({ _id: user._id }, { lastLoginAt: new Date() });
+
         return { accessToken: accessToken, refreshToken: refreshToken };
     },
 
@@ -169,7 +173,7 @@ const AuthService = {
     resetPassword: async (dto) => {
         const { email, otp, newPassword } = dto;
 
-    
+
         const existingUser = await User.findOne({ email });
         if (!existingUser) {
             const err = new Error('Email không tồn tại.');
