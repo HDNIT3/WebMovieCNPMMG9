@@ -29,20 +29,23 @@ app.use((req, res, next) => {
     next();
 });
 
+configViewEngine(app);
+initWebRoute(app);
+
+// Khởi tạo Socket.io với HTTP Server
+initSocket(server, corsOptions);
+
 const startServer = async () => {
     await connectDB();
 
-    configViewEngine(app);
-    initWebRoute(app);
-
-    // Khởi tạo Socket.io với HTTP Server
-    initSocket(server, corsOptions);
-
-    const port = process.env.PORT || 3000;
-
-    server.listen(port, () => {
-        console.log(`[Server] Backend đang chạy trên cổng: ${port}`);
-    });
+    if (process.env.NODE_ENV !== 'production') {
+        const port = process.env.PORT || 3000;
+        server.listen(port, () => {
+            console.log(`[Server] Backend đang chạy trên cổng: ${port}`);
+        });
+    }
 };
 
 startServer();
+
+module.exports = app;
