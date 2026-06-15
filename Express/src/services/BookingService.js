@@ -95,10 +95,10 @@ const BookingService = {
         const userOrGuestQueries = [{ user: userId }];
         if (customerPhone) userOrGuestQueries.push({ customerPhone });
         if (customerEmail) userOrGuestQueries.push({ customerEmail });
-        
-        const usedBookings = await Booking.find({ 
-          $or: userOrGuestQueries, 
-          status: 'PAID' 
+
+        const usedBookings = await Booking.find({
+          $or: userOrGuestQueries,
+          status: 'PAID'
         }).distinct('_id');
         const usedTicket = await Ticket.findOne({ booking: { $in: usedBookings }, 'promotion.promotionId': promotion._id });
         if (isDateValid && isQtyValid && isOrderValid && isTicketValid && !usedTicket) {
@@ -201,7 +201,7 @@ const BookingService = {
       await payment.save();
       booking.payment = payment._id;
     }
-    
+
     await booking.save();
 
     // Trừ điểm nếu user chọn dùng điểm (chỉ online)
@@ -330,13 +330,11 @@ const BookingService = {
 
     await Ticket.updateMany({ booking: bookingId }, { status: 'CANCELLED' });
 
-    // Restore promotion quantity if used
     const firstTicket = await Ticket.findOne({ booking: bookingId });
     if (firstTicket && firstTicket.promotion?.promotionId) {
       await Promotion.findByIdAndUpdate(firstTicket.promotion.promotionId, { $inc: { quantity: 1 } });
     }
 
-    // Hoàn điểm tích lũy nếu user đã dùng điểm
     if (booking.user && booking.pointsUsed > 0) {
       try {
         await PointService.restorePoints(booking.user.toString(), booking.pointsUsed);
@@ -344,8 +342,6 @@ const BookingService = {
         console.warn('[PointService] Lỗi hoàn điểm khi hủy booking:', pointErr.message);
       }
     }
-
-    return null; // controller will send ok(null, ...)
   },
 
   // 3.5. Refund booking (release seats and mark status as REFUNDED)
@@ -488,7 +484,7 @@ const BookingService = {
       }
     };
   },
-  
+
   async getStaffActivity(req) {
     const staffId = req.user.id;
 

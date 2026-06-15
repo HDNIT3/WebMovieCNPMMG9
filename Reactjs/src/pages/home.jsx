@@ -81,6 +81,26 @@ function MovieRail({ title, movies, onOpenMovie }) {
             <div className="home-rail-card__poster">
               <img src={movie.posterUrl} alt={movie.title} />
               <StatusBadge status={movie.status} />
+              
+              {/* Hover Details Overlay */}
+              <div className="home-rail-card__hover-overlay">
+                <div className="hover-actions" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm flex-grow-1 py-2 fw-bold"
+                    onClick={() => onOpenMovie?.(movieId(movie))}
+                  >
+                    CHI TIẾT
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-warning btn-sm flex-grow-1 py-2 fw-bold text-dark"
+                    onClick={() => onOpenMovie?.(`${movieId(movie)}?book=true`)}
+                  >
+                    ĐẶT VÉ
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="home-rail-card__body">
               <h3>{movie.title}</h3>
