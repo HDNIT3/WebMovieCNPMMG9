@@ -91,7 +91,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
     status: statusFilter !== 'ALL' ? statusFilter : undefined,
     genreId: genreFilter !== 'ALL' ? genreFilter : undefined,
     page,
-    limit: 10,
+    limit: 6,
   }
 
   const { movies, genres, pagination, isLoading, errorMessage } = useMovieCatalog(queryParams)
@@ -140,7 +140,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
       <section className="movie-section movie-section--page">
         <div className="movie-grid movie-grid--catalog">
           {isLoading
-            ? Array.from({ length: 8 }).map((_, index) => (
+            ? Array.from({ length: 6 }).map((_, index) => (
                 <article key={index} className="movie-card movie-card--catalog movie-card--placeholder">
                   <div className="movie-card__poster-wrap movie-card__poster-wrap--placeholder" />
                   <div className="movie-card__body">
@@ -155,6 +155,26 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                   <div className="movie-card__poster-wrap">
                     <img src={movie.posterUrl || ''} alt={movie.title} className="movie-card__poster" />
                     <StatusBadge status={movie.status} />
+                    
+                    {/* Hover Details Overlay */}
+                    <div className="movie-card__hover-overlay">
+                      <div className="hover-actions" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm flex-grow-1 py-2 fw-bold"
+                          onClick={() => onOpenMovie?.(movieId(movie))}
+                        >
+                          CHI TIẾT
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-warning btn-sm flex-grow-1 py-2 fw-bold text-dark"
+                          onClick={() => onOpenMovie?.(`${movieId(movie)}?book=true`)}
+                        >
+                          ĐẶT VÉ
+                        </button>
+                      </div>
+                    </div>
                   </div>
                   <div className="movie-card__body">
                     <h3>{movie.title}</h3>
@@ -163,21 +183,16 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
                       <span>{formatDuration(movie.durationMinutes)}</span>
                       <span>{formatDate(movie.releaseDate)}</span>
                     </div>
-                    <div className="d-flex gap-2 w-100" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" className="btn btn-outline-light btn-watch btn-watch--soft flex-grow-1" onClick={() => onOpenMovie?.(movieId(movie))}>
-                        Đặt vé
-                      </button>
-                      {isAdmin && (
-                        <>
-                          <button type="button" className="btn btn-outline-warning px-3" onClick={() => alert('Tính năng Sửa phim đang được phát triển!')} title="Sửa">
-                            <i className="bi bi-pencil-square"></i>
-                          </button>
-                          <button type="button" className="btn btn-outline-danger px-3" onClick={() => alert('Tính năng Xóa phim đang được phát triển!')} title="Xóa">
-                            <i className="bi bi-trash"></i>
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    {isAdmin && (
+                      <div className="d-flex gap-2 w-100 mt-2 pt-2 border-top border-secondary" onClick={(e) => e.stopPropagation()}>
+                        <button type="button" className="btn btn-outline-warning px-3 flex-grow-1" onClick={() => alert('Tính năng Sửa phim đang được phát triển!')} title="Sửa">
+                          <i className="bi bi-pencil-square"></i> Sửa
+                        </button>
+                        <button type="button" className="btn btn-outline-danger px-3 flex-grow-1" onClick={() => alert('Tính năng Xóa phim đang được phát triển!')} title="Xóa">
+                          <i className="bi bi-trash"></i> Xóa
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}

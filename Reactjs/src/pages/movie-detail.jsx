@@ -251,6 +251,15 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, 
     } else {
       setIsFavorite(false)
     }
+
+    if (window.location.hash.includes('book=true') || window.location.search.includes('book=true')) {
+      setTimeout(() => {
+        const el = document.getElementById('showtime-section')
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' })
+        }
+      }, 600)
+    }
   }, [detailMovieId, isAuthenticated])
 
   const showFavToast = (message, type = 'success') => {
