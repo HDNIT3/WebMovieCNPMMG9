@@ -1,0 +1,39 @@
+services:
+  # Redis cache database
+  redis:
+    image: redis:alpine
+    container_name: movie_redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  # Express.js backend server
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    container_name: movie_backend
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../Express/.env
+    environment:
+      - REDISURL=redis://redis:6379
+    depends_on:
+      - redis
+    restart: always
+
+  # React.js frontend served by Nginx
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend.Dockerfile
+    container_name: movie_frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - backend
+    restart: always
