@@ -89,3 +89,10 @@ export async function loginWithCredentials(credentials) {
 export async function logoutSession() {
   await request('/auth/logout', { method: 'POST' })
 }
+
+export async function loginWithGoogle(token) {
+  return requestJson('/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../components/context/auth.context.jsx'
 import { AuthPromo } from '../components/auth/AuthPromo.jsx'
 import { InputField } from '../components/auth/InputField.jsx'
@@ -22,10 +22,61 @@ const PROMO_MOVIES = [
 ]
 
 export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegisterClick, onForgotPassword }) {
-  const { login } = useAuth()
+  const { login, loginGoogle } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+
+  const googleBtnInitialized = useRef(false)
+
+  useEffect(() => {
+    const handleGoogleCallback = async (response) => {
+      setIsSubmitting(true)
+      setErrorMessage('')
+      try {
+        const sessionUser = await loginGoogle(response.credential)
+        onFlash('Đăng nhập thành công. Chào mừng bạn quay lại!', 'success')
+        const defaultUrl = (sessionUser?.role === 'ADMIN' || sessionUser?.role === 'STAFF') ? '/admin/dashboard' : '/'
+        onLoginSuccess(defaultUrl)
+      } catch (error) {
+        setErrorMessage(error.message || 'Đăng nhập Google thất bại.')
+      } finally {
+        setIsSubmitting(false)
+      }
+    }
+
+    const initGoogleSignIn = () => {
+      const btnContainer = document.getElementById('google-signin-btn')
+      if (window.google && btnContainer && !googleBtnInitialized.current) {
+        googleBtnInitialized.current = true
+        window.google.accounts.id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+          callback: handleGoogleCallback,
+          cancel_on_tap_outside: true,
+        })
+        window.google.accounts.id.renderButton(btnContainer, {
+          theme: 'outline',
+          size: 'large',
+          text: 'signin_with',
+          shape: 'rectangular',
+          width: btnContainer.offsetWidth || '250',
+        })
+      }
+    }
+
+    let script = document.getElementById('google-gsi-client')
+    if (!script) {
+      script = document.createElement('script')
+      script.id = 'google-gsi-client'
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      script.onload = initGoogleSignIn
+      document.body.appendChild(script)
+    } else {
+      initGoogleSignIn()
+    }
+  }, [loginGoogle, onFlash, onLoginSuccess])
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -104,13 +155,8 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegis
 
             <div className="social-login">
               <p>Hoặc đăng nhập bằng</p>
-              <div className="social-login__buttons">
-                <button type="button" className="btn btn-social btn-social--google">
-                  <span className="social-icon">G</span> Google
-                </button>
-                <button type="button" className="btn btn-social btn-social--facebook">
-                  <span className="social-icon">f</span> Facebook
-                </button>
+              <div className="social-login__buttons d-flex flex-column align-items-center justify-content-center">
+                <div id="google-signin-btn" style={{ minHeight: '40px', width: '100%', display: 'flex', justifyContent: 'center' }}></div>
               </div>
             </div>
 

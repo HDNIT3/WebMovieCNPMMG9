@@ -13,6 +13,7 @@ const CreatePromotionRequestDto = require('../dtos/request/CreatePromotionReques
 const UpdatePromotionRequestDto = require('../dtos/request/UpdatePromotionRequestDto');
 const CreateServiceRequestDto = require('../dtos/request/CreateServiceRequestDto');
 const UpdateServiceRequestDto = require('../dtos/request/UpdateServiceRequestDto');
+const GoogleLoginRequestDto = require('../dtos/request/GoogleLoginRequestDto');
 
 const validationError = (res, errors) => {
     return res.status(400).json({
@@ -149,11 +150,20 @@ const validateUpdateService = (req, res, next) => {
     next();
 };
 
+const validateGoogleLogin = (req, res, next) => {
+    const dto = new GoogleLoginRequestDto(req.body);
+    const errors = dto.validate();
+    if (errors.length > 0) return validationError(res, errors);
+    req.dto = dto;
+    next();
+};
+
 module.exports = {
     validateRegister,
     validateVerifyOtp,
     validateResendOtp,
     validateLogin,
+    validateGoogleLogin,
     validateForgotPassword,
     validateResetPassword,
     validateEditProfile,

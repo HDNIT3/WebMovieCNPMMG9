@@ -213,6 +213,40 @@ const AuthController = {
             );
         }
     },
+
+    googleLogin: async (req, res) => {
+        try {
+            const { accessToken, refreshToken } = await AuthService.googleLogin(req.dto);
+
+            res.cookie('accessToken', accessToken, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
+                maxAge: 15 * 60 * 1000
+            });
+
+            res.cookie('refreshToken', refreshToken, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
+                maxAge: 7 * 24 * 60 * 60 * 1000
+            });
+
+            const data = await Jwt.verifyToken(accessToken);
+
+            if (!data) {
+                return res.status(401).json(LoginResponseDto.fail('Token không hợp lệ. Vui lòng đăng nhập lại.'));
+            }
+
+            attachProfileUrl(data);
+
+            return res.status(200).json(LoginResponseDto.ok(data));
+        } catch (error) {
+            return res.status(error.statusCode || 500).json(
+                LoginResponseDto.fail(error.message || 'Đã xảy ra lỗi. Vui lòng thử lại.')
+            );
+        }
+    },
 };
 
 module.exports = AuthController;
