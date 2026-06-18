@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { getNotifications, readNotification, readAllNotifications } from '../../services/notification.api.js'
 
-export default function NotificationBell({ navigateToPage }) {
+export default function NotificationBell({ navigateToPage, dark = false }) {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
@@ -81,7 +81,14 @@ export default function NotificationBell({ navigateToPage }) {
         type="button" 
         className="btn btn-bell position-relative" 
         onClick={handleToggle}
-        style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '20px', padding: '8px', cursor: 'pointer' }}
+        style={{
+          background: dark ? 'transparent' : 'transparent',
+          border: 'none',
+          color: dark ? '#1e293b' : '#fff',
+          fontSize: '20px',
+          padding: '8px',
+          cursor: 'pointer'
+        }}
       >
         🔔
         {unreadCount > 0 && (
@@ -105,51 +112,63 @@ export default function NotificationBell({ navigateToPage }) {
 
       {isOpen && (
         <div 
-          className="notification-dropdown shadow-lg position-absolute end-0 mt-2 bg-dark rounded-3 border border-secondary"
+          className="notification-dropdown shadow-lg position-absolute end-0 mt-2 rounded-3"
           style={{ 
-            width: '320px', 
+            width: '340px', 
             zIndex: 1000, 
-            color: '#fff', 
             overflow: 'hidden', 
             position: 'absolute', 
             right: 0,
-            backgroundColor: '#1e293b',
-            border: '1px solid #475569'
+            backgroundColor: '#ffffff',
+            border: '1px solid #e2e8f0',
+            boxShadow: '0 10px 40px rgba(0,0,0,0.12)'
           }}
         >
-          <div className="d-flex justify-content-between align-items-center p-3 border-bottom border-secondary" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', borderBottom: '1px solid #475569' }}>
-            <h6 className="m-0 fw-bold" style={{ margin: 0, fontSize: '14px', fontWeight: 'bold' }}>Thông báo</h6>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: '1px solid #f1f5f9', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+            <h6 style={{ margin: 0, fontSize: '14px', fontWeight: '700', color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>🔔 Thông báo</h6>
             {unreadCount > 0 && (
               <button 
-                type="button" 
-                className="btn btn-sm btn-link text-warning p-0 text-decoration-none" 
+                type="button"
                 onClick={handleReadAll}
-                style={{ fontSize: '12px', color: '#fbbf24', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{ fontSize: '11px', color: 'rgba(255,255,255,0.85)', background: 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', padding: '3px 10px', borderRadius: '20px', fontWeight: '600' }}
               >
                 Đọc tất cả
               </button>
             )}
           </div>
-          <div className="notification-list" style={{ maxHeight: '280px', overflowY: 'auto' }}>
+          <div style={{ maxHeight: '320px', overflowY: 'auto' }}>
             {notifications.length === 0 ? (
-              <div className="text-center p-4 text-muted" style={{ fontSize: '13px', padding: '24px', color: '#94a3b8', textAlign: 'center' }}>Không có thông báo nào</div>
+              <div style={{ fontSize: '13px', padding: '32px 16px', color: '#94a3b8', textAlign: 'center' }}>
+                <div style={{ fontSize: '28px', marginBottom: '8px' }}>🔕</div>
+                Không có thông báo nào
+              </div>
             ) : (
               notifications.map((noti) => (
                 <div 
                   key={noti._id} 
-                  className="notification-item"
                   onClick={() => handleItemClick(noti)}
                   style={{ 
                     cursor: 'pointer', 
-                    padding: '12px', 
-                    borderBottom: '1px solid #334155',
-                    backgroundColor: !noti.isRead ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-                    transition: 'background-color 0.2s'
+                    padding: '12px 16px', 
+                    borderBottom: '1px solid #f1f5f9',
+                    backgroundColor: !noti.isRead ? '#eff6ff' : '#fff',
+                    transition: 'background-color 0.15s',
+                    borderLeft: !noti.isRead ? '3px solid #3b82f6' : '3px solid transparent'
                   }}
+                  onMouseEnter={e => e.currentTarget.style.backgroundColor = !noti.isRead ? '#dbeafe' : '#f8fafc'}
+                  onMouseLeave={e => e.currentTarget.style.backgroundColor = !noti.isRead ? '#eff6ff' : '#fff'}
                 >
-                  <div className="fw-semibold text-warning" style={{ fontWeight: 'semibold', color: '#fbbf24', fontSize: '13px' }}>{noti.title}</div>
-                  <div className="text-light-emphasis text-wrap mt-1" style={{ color: '#cbd5e1', fontSize: '12px', marginTop: '4px', lineHeight: '1.4' }}>{noti.content}</div>
-                  <div className="text-muted mt-1" style={{ fontSize: '10px', color: '#64748b', marginTop: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
+                    <span style={{ fontSize: '11px' }}>
+                      {noti.type === 'BOOKING' ? '🎟️' : noti.type === 'REVIEW' ? '⭐' : '📢'}
+                    </span>
+                    <span style={{ fontWeight: '600', color: '#1e293b', fontSize: '13px' }}>{noti.title}</span>
+                    {!noti.isRead && (
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#3b82f6', display: 'inline-block', marginLeft: 'auto', flexShrink: 0 }} />
+                    )}
+                  </div>
+                  <div style={{ color: '#64748b', fontSize: '12px', lineHeight: '1.5', marginLeft: '17px' }}>{noti.content}</div>
+                  <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '4px', marginLeft: '17px' }}>
                     {new Date(noti.createdAt).toLocaleString('vi-VN')}
                   </div>
                 </div>

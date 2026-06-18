@@ -220,41 +220,47 @@ const BookingService = {
       .populate({ path: 'bookingExtras', populate: { path: 'service' } })
       .populate('payment');
 
-    // Send counter sale email invoice immediately (non-blocking)
+    // Send counter sale email invoice immediately
     if (isPaidCounter && customerEmail) {
-      const EmailService = require('../services/EmailService');
-      EmailService.sendBookingInvoiceEmail(customerEmail, populatedBooking)
-        .catch(err => console.error('Error sending cash counter invoice email:', err));
+      try {
+        const EmailService = require('../services/EmailService');
+        await EmailService.sendBookingInvoiceEmail(customerEmail, populatedBooking);
+      } catch (err) {
+        console.error('Error sending cash counter invoice email:', err);
+      }
     }
 
-    // Notify admins in realtime
-    try {
-      const Notification = require('../models/notification');
-      const { sendToAdmins } = require('../config/socket');
-      const showtime = populatedBooking.showtime;
-      const movieTitle = showtime?.movie?.title || 'Phim';
-      const seatCount = populatedBooking.tickets?.length || 0;
-      const notifTitle = 'Đặt vé mới';
-      const notifContent = `Có đơn đặt vé mới cho phim "${movieTitle}" (${seatCount} ghế) - Tổng: ${populatedBooking.totalAmount?.toLocaleString('vi-VN') || 0}đ`;
+    // Notify admins in realtime — chỉ khi đặt tại quầy (PAID ngay)
+    // Đặt online sẽ notify ở payBooking sau khi thanh toán xong
+    if (isPaidCounter) {
+      try {
+        const Notification = require('../models/notification');
+        const { sendToAdmins } = require('../config/socket');
+        const showtime = populatedBooking.showtime;
+        const movieTitle = showtime?.movie?.title || 'Phim';
+        const seatCount = populatedBooking.tickets?.length || 0;
+        const notifTitle = 'Đặt vé mới (Quầy)';
+        const notifContent = `Có đơn đặt vé tại quầy cho phim "${movieTitle}" (${seatCount} ghế) - Tổng: ${populatedBooking.totalAmount?.toLocaleString('vi-VN') || 0}đ`;
 
-      const noti = await Notification.create({
-        title: notifTitle,
-        content: notifContent,
-        type: 'BOOKING',
-        targetAudience: 'ADMIN',
-        relatedId: booking._id,
-        onModel: 'Booking'
-      });
+        const noti = await Notification.create({
+          title: notifTitle,
+          content: notifContent,
+          type: 'BOOKING',
+          targetAudience: 'ADMIN',
+          relatedId: booking._id,
+          onModel: 'Booking'
+        });
 
-      sendToAdmins('admin:notification', {
-        _id: noti._id,
-        title: notifTitle,
-        content: notifContent,
-        type: 'BOOKING',
-        createdAt: noti.createdAt
-      });
-    } catch (notiErr) {
-      console.warn('[NotificationService] Lỗi tạo thông báo booking:', notiErr.message);
+        sendToAdmins('admin:notification', {
+          _id: noti._id,
+          title: notifTitle,
+          content: notifContent,
+          type: 'BOOKING',
+          createdAt: noti.createdAt
+        });
+      } catch (notiErr) {
+        console.warn('[NotificationService] Lỗi tạo thông báo booking quầy:', notiErr.message);
+      }
     }
 
     return populatedBooking;
@@ -308,11 +314,65 @@ const BookingService = {
       .populate('payment')
       .populate('user');
 
-    // Send invoice email (non‑blocking, errors are logged)
+    // Send invoice email
     const targetEmail = details.user?.email || details.customerEmail;
     if (targetEmail) {
-      const EmailService = require('../services/EmailService');
-      EmailService.sendBookingInvoiceEmail(targetEmail, details).catch(err => console.error('Error sending invoice email:', err));
+      try {
+        const EmailService = require('../services/EmailService');
+        await EmailService.sendBookingInvoiceEmail(targetEmail, details);
+      } catch (err) {
+        console.error('Error sending invoice email:', err);
+      }
+    }
+
+    // Notify admins in realtime after online payment confirmed
+    try {
+      const Notification = require('../models/notification');
+      const { sendToAdmins, sendToUser } = require('../config/socket');
+      const movieTitle = details.showtime?.movie?.title || 'Phim';
+      const seatCount = details.tickets?.length || 0;
+      const totalFmt = details.totalAmount?.toLocaleString('vi-VN') || 0;
+      const method = paymentMethod || 'VNPAY';
+
+      // 1. Thông báo cho Admin biết có đơn hàng mới thanh toán
+      const adminNoti = await Notification.create({
+        title: 'Đặt vé thành công',
+        content: `Có đơn thanh toán mới cho phim "${movieTitle}" (${seatCount} ghế) qua ${method} - Tổng: ${totalFmt}đ`,
+        type: 'BOOKING',
+        targetAudience: 'ADMIN',
+        relatedId: booking._id,
+        onModel: 'Booking'
+      });
+      sendToAdmins('admin:notification', {
+        _id: adminNoti._id,
+        title: adminNoti.title,
+        content: adminNoti.content,
+        type: 'BOOKING',
+        createdAt: adminNoti.createdAt
+      });
+
+      // 2. Thông báo xác nhận cho chính user đặt vé (nếu là online user)
+      if (details.user?._id) {
+        const userId = details.user._id.toString();
+        const userNoti = await Notification.create({
+          title: 'Đặt vé thành công 🎉',
+          content: `Bạn đã đặt thành công ${seatCount} vé phim "${movieTitle}". Tổng tiền: ${totalFmt}đ. Vui lòng kiểm tra email để xem chi tiết.`,
+          type: 'BOOKING',
+          targetAudience: 'SINGLE',
+          userId: details.user._id,
+          relatedId: booking._id,
+          onModel: 'Booking'
+        });
+        sendToUser(userId, 'notification', {
+          _id: userNoti._id,
+          title: userNoti.title,
+          content: userNoti.content,
+          type: 'BOOKING',
+          createdAt: userNoti.createdAt
+        });
+      }
+    } catch (notiErr) {
+      console.warn('[NotificationService] Lỗi tạo thông báo payBooking:', notiErr.message);
     }
 
     return details;
@@ -391,7 +451,7 @@ const BookingService = {
       .populate({ path: 'tickets', populate: { path: 'seat', populate: { path: 'seatType' } } })
       .populate({ path: 'bookingExtras', populate: { path: 'service' } })
       .populate('payment')
-      .populate('user', 'name email');
+      .populate('user', 'username name email');
     if (!booking) throwError('Không tìm thấy đơn hàng.');
     return booking;
   },

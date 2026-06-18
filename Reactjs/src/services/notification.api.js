@@ -46,5 +46,6 @@ export const notificationApi = {
   }),
   deleteBroadcast: (id) => requestJson(`/notifications/admin/broadcast/${id}`, {
     method: 'DELETE'
-  })
+  }),
+  searchUserByEmail: (email) => requestJson(`/notifications/admin/users/search?email=${encodeURIComponent(email)}`, { method: 'GET' })
 }
