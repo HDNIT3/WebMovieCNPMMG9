@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { OAuth2Client } = require('google-auth-library');
 const redisClient = require('../config/redis');
 const User = require('../models/user');
 const RefreshToken = require('../models/refreshToken');
@@ -193,6 +194,87 @@ const AuthService = {
         await OtpService.deleteReset(email);
     },
 
+    googleLogin: async (dto) => {
+        const { token } = dto;
+        const googleClientId = process.env.GOOGLE_CLIENT_ID;
+
+        if (!googleClientId) {
+            const err = new Error('GOOGLE_CLIENT_ID chưa được cấu hình.');
+            err.statusCode = 500;
+            throw err;
+        }
+
+        const client = new OAuth2Client(googleClientId);
+        let payload;
+        try {
+            const ticket = await client.verifyIdToken({
+                idToken: token,
+                audience: googleClientId,
+            });
+            payload = ticket.getPayload();
+        } catch (error) {
+            const err = new Error('Token Google không hợp lệ hoặc đã hết hạn.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (!payload || !payload.email) {
+            const err = new Error('Không thể lấy thông tin email từ Google.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const email = payload.email.toLowerCase();
+        let user = await User.findOne({ email });
+
+        if (!user) {
+            // Register a new user
+            const baseUsername = email.split('@')[0];
+            let username = baseUsername;
+            let counter = 1;
+            // Ensure unique username
+            while (await User.findOne({ username })) {
+                username = `${baseUsername}${counter}`;
+                counter++;
+            }
+
+            const userData = {
+                email,
+                username,
+                firstName: payload.given_name || '',
+                lastName: payload.family_name || '',
+                image: payload.picture || '',
+                role: 'USER',
+                status: 'ACTIVE',
+            };
+
+            user = await User.create(userData);
+        } else {
+            // Update user state if active/pending
+            let updateData = { lastLoginAt: new Date() };
+            if (user.status === 'PENDING') {
+                updateData.status = 'ACTIVE';
+            }
+            // Update photo if user has no photo
+            if (!user.image && payload.picture) {
+                updateData.image = payload.picture;
+            }
+            await User.updateOne({ _id: user._id }, updateData);
+            // Fetch updated user
+            user = await User.findById(user._id);
+        }
+
+        const accessToken = await generateAccessToken(user);
+        const refreshToken = await generateRefreshToken(user);
+
+        await RefreshToken.create({
+            RefreshToken: refreshToken,
+            expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            revoked: false
+        });
+
+        return { accessToken, refreshToken };
+    },
 };
 
 module.exports = AuthService;

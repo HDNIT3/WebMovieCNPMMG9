@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react'
 import { readStoredUser, writeStoredUser } from '../../util/api.js'
-import { bootstrapAuthSession, loginWithCredentials, logoutSession } from '../../services/auth.api.js'
+import { bootstrapAuthSession, loginWithCredentials, logoutSession, loginWithGoogle } from '../../services/auth.api.js'
 
 const AuthContext = createContext(null)
 
@@ -78,6 +78,14 @@ export function AuthProvider({ children }) {
     return sessionUser
   }, [applyUser])
 
+  const loginGoogle = useCallback(async (token) => {
+    const sessionUser = await loginWithGoogle(token)
+
+    applyUser(sessionUser)
+    return sessionUser
+  }, [applyUser])
+
+
   const logout = useCallback(async () => {
     try {
       await logoutSession()
@@ -96,10 +104,11 @@ export function AuthProvider({ children }) {
       isStaff: user?.role === 'STAFF',
       isBootstrapping,
       login,
+      loginGoogle,
       logout,
       syncUser,
     }),
-    [user, isBootstrapping, login, logout, syncUser],
+    [user, isBootstrapping, login, loginGoogle, logout, syncUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
