@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/auth.context.jsx'
+import NotificationBell from './NotificationBell.jsx'
 import AdminDashboard from '../../pages/admin/AdminDashboard.jsx'
 import AdminMovies from '../../pages/admin/AdminMovies.jsx'
 import AdminShowtimes from '../../pages/admin/AdminShowtimes.jsx'
@@ -27,7 +28,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
   // Realtime badge count
   useEffect(() => {
     const handler = () => {
-      if (activePage !== '/admin/notifications') {
+      if (activePage !== '/admin/notifications' && activePage !== '/staff/notifications') {
         setNotiBadge((c) => c + 1)
       }
     }
@@ -37,7 +38,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
 
   // Reset badge khi vào trang thông báo
   useEffect(() => {
-    if (activePage === '/admin/notifications') setNotiBadge(0)
+    if (activePage === '/admin/notifications' || activePage === '/staff/notifications') setNotiBadge(0)
   }, [activePage])
 
   const handleLogout = async () => {
@@ -79,6 +80,7 @@ export default function AdminLayout({ activePage, onNavigate }) {
       { to: '/staff/promotions', label: 'Khuyến mãi', icon: '🎁' },
       { to: '/staff/payments', label: 'Thanh toán', icon: '💳' },
       { to: '/staff/reviews', label: 'Đánh giá phim', icon: '⭐' },
+      { to: '/staff/notifications', label: 'Thông báo', icon: '🔔', badge: notiBadge },
     ]
   }
 
@@ -108,7 +110,8 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/staff/payments': return <AdminPayments />
       case '/admin/reviews':
       case '/staff/reviews': return <AdminReviews />
-      case '/admin/notifications': return <AdminNotifications />
+      case '/admin/notifications':
+      case '/staff/notifications': return <AdminNotifications />
       case '/admin/user-points': return <AdminUserPoints />
       case '/admin/statistics': return <AdminStatistics />
       case '/admin/revenue-stats': return <AdminRevenueStats />
@@ -186,7 +189,13 @@ export default function AdminLayout({ activePage, onNavigate }) {
               </div>
             </div>
 
-            <div className="d-flex align-items-center profile-menu position-relative">
+            <div className="d-flex align-items-center gap-2">
+              {/* Chuông Admin & Staff → dropdown xem thông báo */}
+              {(isAdmin || isStaff) && (
+                <NotificationBell navigateToPage={onNavigate} dark={true} />
+              )}
+
+              <div className="d-flex align-items-center profile-menu position-relative">
               <button
                 type="button"
                 className="btn d-flex align-items-center gap-2 border-0 bg-transparent text-start"
@@ -242,7 +251,8 @@ export default function AdminLayout({ activePage, onNavigate }) {
                     Đăng xuất
                   </button>
                 </div>
-              ) : null}
+                ) : null}
+            </div>
             </div>
           </div>
         </header>

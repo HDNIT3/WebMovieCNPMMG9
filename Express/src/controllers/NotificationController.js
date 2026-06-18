@@ -1,5 +1,6 @@
 const Notification = require('../models/notification');
-const { sendToAll, sendToAdmins } = require('../config/socket');
+const User = require('../models/user');
+const { sendToAll, sendToAdmins, sendToUser } = require('../config/socket');
 
 const ok = (res, data, message, statusCode = 200) =>
   res.status(statusCode).json({ success: true, message, data });
@@ -15,8 +16,13 @@ const NotificationController = {
       const page = parseInt(req.query.page) || 1;
       const skip = (page - 1) * limit;
 
+      // Chỉ lấy thông báo gửi riêng cho user (SINGLE) hoặc broadcast cho tất cả (ALL)
+      // Không lấy thông báo dành cho ADMIN
       const list = await Notification.find({
-        $or: [{ userId }, { userId: null }]
+        $or: [
+          { userId, targetAudience: 'SINGLE' },
+          { userId: null, targetAudience: 'ALL' }
+        ]
       })
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -79,7 +85,40 @@ const NotificationController = {
       const page = Math.max(parseInt(req.query.page) || 1, 1);
       const limit = Math.min(parseInt(req.query.limit) || 20, 100);
       const skip = (page - 1) * limit;
-      const filter = { targetAudience: 'ADMIN', type: { $in: ['BOOKING', 'REVIEW'] } };
+      const { q } = req.query;
+
+      let filter = { targetAudience: 'ADMIN', type: { $in: ['BOOKING', 'REVIEW'] } };
+
+      if (q && q.trim()) {
+        const keyword = q.trim();
+        const users = await User.find({
+          $or: [
+            { email: new RegExp(keyword, 'i') },
+            { username: new RegExp(keyword, 'i') }
+          ]
+        }).select('_id');
+        const userIds = users.map(u => u._id);
+
+        const Booking = require('../models/booking');
+        const bookings = await Booking.find({
+          $or: [
+            { user: { $in: userIds } },
+            { customerEmail: new RegExp(keyword, 'i') }
+          ]
+        }).select('_id');
+        const bookingIds = bookings.map(b => b._id);
+
+        const Review = require('../models/review');
+        const reviews = await Review.find({ user: { $in: userIds } }).select('_id');
+        const reviewIds = reviews.map(r => r._id);
+
+        filter.$or = [
+          { relatedId: { $in: bookingIds }, onModel: 'Booking' },
+          { relatedId: { $in: reviewIds }, onModel: 'Review' },
+          { title: new RegExp(keyword, 'i') },
+          { content: new RegExp(keyword, 'i') }
+        ];
+      }
 
       const [items, total, unreadCount] = await Promise.all([
         Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
@@ -119,7 +158,7 @@ const NotificationController = {
       const page = Math.max(parseInt(req.query.page) || 1, 1);
       const limit = Math.min(parseInt(req.query.limit) || 15, 50);
       const skip = (page - 1) * limit;
-      const filter = { type: 'BROADCAST', targetAudience: 'ALL' };
+      const filter = { type: 'BROADCAST' };
 
       const [items, total] = await Promise.all([
         Notification.find(filter)
@@ -127,6 +166,7 @@ const NotificationController = {
           .skip(skip)
           .limit(limit)
           .populate('sentBy', 'username firstName lastName email')
+          .populate('userId', 'email firstName lastName username')
           .lean(),
         Notification.countDocuments(filter)
       ]);
@@ -139,10 +179,41 @@ const NotificationController = {
 
   createBroadcast: async (req, res) => {
     try {
-      const { title, content } = req.body;
+      const { title, content, targetEmail } = req.body;
       if (!title?.trim()) return fail(res, 'Tiêu đề không được trống.');
       if (!content?.trim()) return fail(res, 'Nội dung không được trống.');
 
+      // Nếu có nhập email → gửi riêng cho user đó
+      if (targetEmail?.trim()) {
+        const targetUser = await User.findOne({ email: targetEmail.trim().toLowerCase() }).select('_id email firstName lastName username role');
+        if (!targetUser) return fail(res, `Không tìm thấy người dùng với email "${targetEmail}".`, 404);
+
+        const notification = new Notification({
+          title: title.trim(),
+          content: content.trim(),
+          type: 'BROADCAST',
+          targetAudience: 'SINGLE',
+          userId: targetUser._id,
+          sentBy: req.user.id
+        });
+        await notification.save();
+        await notification.populate('sentBy', 'username firstName lastName');
+
+        sendToUser(targetUser._id.toString(), 'notification', {
+          _id: notification._id,
+          title: notification.title,
+          content: notification.content,
+          type: 'BROADCAST',
+          createdAt: notification.createdAt
+        });
+
+        const recipientName = targetUser.firstName
+          ? `${targetUser.firstName} ${targetUser.lastName || ''}`.trim()
+          : targetUser.username || targetUser.email;
+        return ok(res, { ...notification.toObject(), recipientName }, `Đã gửi thông báo đến ${recipientName} (${targetUser.email})!`, 201);
+      }
+
+      // Không có email → broadcast đến tất cả
       const notification = new Notification({
         title: title.trim(),
         content: content.trim(),
@@ -162,6 +233,18 @@ const NotificationController = {
       });
 
       return ok(res, notification, 'Đã gửi thông báo đến toàn bộ người dùng!', 201);
+    } catch (err) {
+      return fail(res, err.message || 'Lỗi server.', 500);
+    }
+  },
+
+  searchUserByEmail: async (req, res) => {
+    try {
+      const { email } = req.query;
+      if (!email?.trim()) return fail(res, 'Vui lòng nhập email cần tìm.');
+      const user = await User.findOne({ email: email.trim().toLowerCase() }).select('_id email firstName lastName username role');
+      if (!user) return fail(res, 'Không tìm thấy người dùng với email này.', 404);
+      return ok(res, user, 'Tìm thấy người dùng.');
     } catch (err) {
       return fail(res, err.message || 'Lỗi server.', 500);
     }

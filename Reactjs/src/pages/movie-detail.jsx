@@ -5,6 +5,7 @@ import { useAuth } from '../components/context/auth.context.jsx'
 import MovieReviews from '../components/layout/MovieReviews.jsx'
 import { favoriteApi } from '../services/favorite.api.js'
 import { getSimilarMovies } from '../services/movie.api.js'
+import { notifySuccess, notifyError } from '../util/notify.js'
 
 
 function getMovieId(movie) {
@@ -230,7 +231,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, 
   const [isFavorite, setIsFavorite] = useState(false)
   const [favLoading, setFavLoading] = useState(false)
   const [similarMovies, setSimilarMovies] = useState([])
-  const [favToast, setFavToast] = useState(null)
 
   const movie = useMemo(
     () => movies.find((item) => getMovieId(item) === detailMovieId),
@@ -262,14 +262,9 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, 
     }
   }, [detailMovieId, isAuthenticated])
 
-  const showFavToast = (message, type = 'success') => {
-    setFavToast({ message, type })
-    setTimeout(() => setFavToast(null), 3000)
-  }
-
   const handleToggleFavorite = async () => {
     if (!isAuthenticated) {
-      showFavToast('Vui lòng đăng nhập để thêm phim yêu thích.', 'error')
+      notifyError('Vui lòng đăng nhập để thêm phim yêu thích.')
       return
     }
     try {
@@ -277,14 +272,14 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, 
       if (isFavorite) {
         await favoriteApi.removeFavorite(detailMovieId)
         setIsFavorite(false)
-        showFavToast('Đã xóa khỏi danh sách yêu thích.')
+        notifySuccess('Đã xóa khỏi danh sách yêu thích.')
       } else {
         await favoriteApi.addFavorite(detailMovieId)
         setIsFavorite(true)
-        showFavToast('Đã thêm vào danh sách yêu thích! ❤️')
+        notifySuccess('Đã thêm vào danh sách yêu thích! ❤️')
       }
     } catch (err) {
-      showFavToast(err.message || 'Lỗi khi cập nhật yêu thích.', 'error')
+      notifyError(err.message || 'Lỗi khi cập nhật yêu thích.')
     } finally {
       setFavLoading(false)
     }
@@ -504,29 +499,6 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, 
       </div>
     </section>
 
-    {favToast && (
-      <div
-        className="position-fixed bottom-0 end-0 p-4"
-        style={{ zIndex: 9999 }}
-      >
-        <div
-          className="card border-0 shadow-lg rounded-3 text-light px-3 py-2 d-flex flex-row align-items-center gap-2"
-          style={{
-            backgroundColor: favToast.type === 'error' ? '#ef4444' : '#10b981',
-            animation: 'slideInFavDetail 0.3s ease forwards',
-            minWidth: '240px',
-          }}
-        >
-          <span className="small fw-semibold">{favToast.message}</span>
-        </div>
-      </div>
-    )}
-    <style>{`
-      @keyframes slideInFavDetail {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-      }
-    `}</style>
   </>
   )
 }
