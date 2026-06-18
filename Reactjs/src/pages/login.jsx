@@ -36,7 +36,7 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegis
       try {
         const sessionUser = await loginGoogle(response.credential)
         onFlash('Đăng nhập thành công. Chào mừng bạn quay lại!', 'success')
-        const defaultUrl = (sessionUser?.role === 'ADMIN' || sessionUser?.role === 'STAFF') ? '/admin/dashboard' : '/'
+        const defaultUrl = sessionUser?.role === 'ADMIN' ? '/admin/dashboard' : sessionUser?.role === 'STAFF' ? '/staff/dashboard' : '/'
         onLoginSuccess(defaultUrl)
       } catch (error) {
         setErrorMessage(error.message || 'Đăng nhập Google thất bại.')
@@ -86,7 +86,7 @@ export default function LoginPage({ onBackHome, onLoginSuccess, onFlash, onRegis
     try {
       const sessionUser = await login(form)
       onFlash('Đăng nhập thành công. Chào mừng bạn quay lại!', 'success')
-      const defaultUrl = (sessionUser?.role === 'ADMIN' || sessionUser?.role === 'STAFF') ? '/admin/dashboard' : '/'
+      const defaultUrl = sessionUser?.role === 'ADMIN' ? '/admin/dashboard' : sessionUser?.role === 'STAFF' ? '/staff/dashboard' : '/'
       onLoginSuccess(defaultUrl)
     } catch (error) {
       setErrorMessage(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.')
