@@ -2,11 +2,11 @@ const mongoose = require('mongoose');
 
 const bookingSchema = new mongoose.Schema(
   {
-    user: { 
-      type: mongoose.Schema.Types.ObjectId, 
-      ref: 'User', 
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
       required: false,
-      index: true 
+      index: true
     },
     bookingSource: {
       type: String,
@@ -28,38 +28,38 @@ const bookingSchema = new mongoose.Schema(
     customerEmail: {
       type: String
     },
-    showtime: { 
-      type: mongoose.Schema.Types.ObjectId, 
-      ref: 'Showtime', 
-      required: true 
+    showtime: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Showtime',
+      required: true
     },
     // Chứa danh sách ID của các Vé thuộc đơn này
     tickets: [
-      { 
-        type: mongoose.Schema.Types.ObjectId, 
-        ref: 'Ticket' 
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Ticket'
       }
     ],
     // Chứa danh sách ID của các Dịch vụ bắp nước đã đặt
     bookingExtras: [
-      { 
-        type: mongoose.Schema.Types.ObjectId, 
-        ref: 'BookingExtra' 
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'BookingExtra'
       }
     ],
     // Liên kết ID tới bảng thanh toán (Có thể null khi mới tạo đơn)
-    payment: { 
-      type: mongoose.Schema.Types.ObjectId, 
-      ref: 'Payment' 
+    payment: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Payment'
     },
-    totalAmount: { 
-      type: Number, 
-      required: true, 
-      default: 0 
+    totalAmount: {
+      type: Number,
+      required: true,
+      default: 0
     },
-    status: { 
-      type: String, 
-      enum: ['PENDING', 'PAID', 'CANCELLED', 'REFUNDED'], 
+    status: {
+      type: String,
+      enum: ['PENDING', 'PAID', 'CANCELLED', 'REFUNDED'],
       default: 'PENDING',
       index: true
     },
