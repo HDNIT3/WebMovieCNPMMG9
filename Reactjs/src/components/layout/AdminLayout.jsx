@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/auth.context.jsx'
 import NotificationBell from './NotificationBell.jsx'
-import AdminDashboard from '../../pages/admin/AdminDashboard.jsx'
 import AdminMovies from '../../pages/admin/AdminMovies.jsx'
 import AdminShowtimes from '../../pages/admin/AdminShowtimes.jsx'
 import AdminAuditoriums from '../../pages/admin/AdminAuditoriums.jsx'
@@ -25,7 +24,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
   const [notiBadge, setNotiBadge] = useState(0)
   const { user, isAdmin, isStaff, logout } = useAuth()
 
-  // Realtime badge count
   useEffect(() => {
     const handler = () => {
       if (activePage !== '/admin/notifications' && activePage !== '/staff/notifications') {
@@ -36,8 +34,8 @@ export default function AdminLayout({ activePage, onNavigate }) {
     return () => window.removeEventListener('admin:new-notification', handler)
   }, [activePage])
 
-  // Reset badge khi vào trang thông báo
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (activePage === '/admin/notifications' || activePage === '/staff/notifications') setNotiBadge(0)
   }, [activePage])
 
@@ -113,8 +111,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
       case '/admin/notifications':
       case '/staff/notifications': return <AdminNotifications />
       case '/admin/user-points': return <AdminUserPoints />
-      case '/admin/statistics': return <AdminStatistics />
-      case '/admin/revenue-stats': return <AdminRevenueStats />
       case '/admin/profile':
       case '/staff/profile': return <UserProfilePage onBackHome={() => onNavigate('/')} />
       default: return <AdminStatistics />
@@ -190,7 +186,6 @@ export default function AdminLayout({ activePage, onNavigate }) {
             </div>
 
             <div className="d-flex align-items-center gap-2">
-              {/* Chuông Admin & Staff → dropdown xem thông báo */}
               {(isAdmin || isStaff) && (
                 <NotificationBell navigateToPage={onNavigate} dark={true} />
               )}
