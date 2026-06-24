@@ -86,7 +86,7 @@ export default function PaymentMethodSelection({
                 />
               </div>
               <div className="col-12 col-md-6">
-                <label className="form-label small text-white-50 fw-semibold mb-1">Số điện thoại</label>
+                <label className="form-label small text-white-50 fw-semibold mb-1">Số điện thoại <span className="text-danger">*</span></label>
                 <input
                   type="text"
                   className="form-control form-control-lg bg-dark bg-opacity-50 border-secondary border-opacity-30 text-light rounded-3"

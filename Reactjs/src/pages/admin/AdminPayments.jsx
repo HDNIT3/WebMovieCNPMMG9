@@ -310,8 +310,8 @@ function AdminPayments() {
                     <tr key={id}>
                       <td className="text-center text-secondary">{(page - 1) * PAGE_SIZE + idx + 1}</td>
                       <td>
-                        <div className="fw-semibold">{getUserName(user)}</div>
-                        <small className="text-secondary">{user?.email || item?.email || '-'}</small>
+                        <div className="fw-semibold">{booking?.customerName || getUserName(user)}</div>
+                        <small className="text-secondary">{booking?.customerPhone || user?.email || item?.email || '-'}</small>
                       </td>
                       <td>
                         <div className="small">{movie?.title || '-'}</div>
@@ -465,14 +465,24 @@ function AdminPayments() {
                         </div>
 
                         {/* Customer info */}
-                        {viewItem.booking.user && (
+                        {(viewItem.booking.user || viewItem.booking.customerName || viewItem.booking.customerPhone) && (
                           <div className="col-12">
                             <h6 className="fw-bold text-muted text-uppercase small mb-2">👤 Khách hàng</h6>
                             <table className="table table-bordered table-sm">
                               <tbody>
-                                <tr><th style={{ width: 160 }}>Tên</th><td>{getUserName(viewItem.booking.user)}</td></tr>
-                                <tr><th>Email</th><td>{viewItem.booking.user.email || '-'}</td></tr>
-                                <tr><th>Username</th><td>{viewItem.booking.user.username || '-'}</td></tr>
+                                {viewItem.booking.user ? (
+                                  <>
+                                    <tr><th style={{ width: 160 }}>Tên</th><td>{getUserName(viewItem.booking.user)}</td></tr>
+                                    <tr><th>Email</th><td>{viewItem.booking.user.email || '-'}</td></tr>
+                                    <tr><th>Username</th><td>{viewItem.booking.user.username || '-'}</td></tr>
+                                  </>
+                                ) : (
+                                  <>
+                                    <tr><th style={{ width: 160 }}>Tên (Tại quầy)</th><td>{viewItem.booking.customerName || 'Khách vãng lai'}</td></tr>
+                                    <tr><th>Số điện thoại</th><td>{viewItem.booking.customerPhone || '-'}</td></tr>
+                                    {viewItem.booking.customerEmail && <tr><th>Email</th><td>{viewItem.booking.customerEmail}</td></tr>}
+                                  </>
+                                )}
                               </tbody>
                             </table>
                           </div>

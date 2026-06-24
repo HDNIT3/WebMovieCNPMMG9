@@ -122,7 +122,7 @@ const PaymentController = {
           const booking = item.booking;
           const user = booking?.user;
           const email = (user?.email || booking?.customerEmail || item.email || '').toLowerCase();
-          const name = `${user?.firstName || ''} ${user?.lastName || ''}`.toLowerCase() || (booking?.customerName || '').toLowerCase();
+          const name = `${user?.firstName || ''} ${user?.lastName || ''}`.trim().toLowerCase() || (booking?.customerName || '').toLowerCase();
           const movieTitle = (booking?.showtime?.movie?.title || '').toLowerCase();
           return email.includes(kw) || name.includes(kw) || movieTitle.includes(kw) || item.paymentMethod?.toLowerCase().includes(kw);
         });
