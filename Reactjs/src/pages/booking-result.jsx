@@ -33,6 +33,7 @@ export default function BookingResultPage({ onNavigate }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [paymentFailed, setPaymentFailed] = useState(false)
+  const [paymentCancelled, setPaymentCancelled] = useState(false)
 
   // Extract hash queries: bookingId, status, message
   const hashPart = window.location.hash.split('?')[1] || ''
@@ -73,6 +74,15 @@ export default function BookingResultPage({ onNavigate }) {
 
             if (paymentStatus === 'PAID' && targetBookingId) {
               await bookingApi.payBooking(targetBookingId, { paymentMethod: 'VNPAY' })
+            } else if (paymentStatus === 'CANCELLED') {
+              localFailed = false
+              setPaymentCancelled(true)
+              setError(paymentMsg)
+              if (targetBookingId) {
+                bookingApi.cancelBooking(targetBookingId).catch(e =>
+                  console.warn('[BookingResult] Không thể hủy booking sau khi thanh toán thất bại:', e.message)
+                )
+              }
             } else {
               localFailed = true
               setPaymentFailed(true)
@@ -98,6 +108,15 @@ export default function BookingResultPage({ onNavigate }) {
 
             if (paymentStatus === 'PAID' && targetBookingId) {
               await bookingApi.payBooking(targetBookingId, { paymentMethod: 'MOMO' })
+            } else if (paymentStatus === 'CANCELLED') {
+              localFailed = false
+              setPaymentCancelled(true)
+              setError(paymentMsg)
+              if (targetBookingId) {
+                bookingApi.cancelBooking(targetBookingId).catch(e =>
+                  console.warn('[BookingResult] Không thể hủy booking sau khi thanh toán thất bại:', e.message)
+                )
+              }
             } else {
               localFailed = true
               setPaymentFailed(true)
@@ -170,7 +189,7 @@ export default function BookingResultPage({ onNavigate }) {
     )
   }
 
-  const finalStatus = paymentFailed ? 'FAILED' : (booking?.status || 'FAILED')
+  const finalStatus = paymentFailed ? 'FAILED' : (paymentCancelled ? 'CANCELLED' : (booking?.status || 'FAILED'))
   const showtime = booking?.showtime
   const movie = showtime?.movie
 

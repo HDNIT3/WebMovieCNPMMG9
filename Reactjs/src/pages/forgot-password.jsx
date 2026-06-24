@@ -48,7 +48,7 @@ export default function ForgotPasswordPage({ onBackHome, onBackLogin, onFlash, o
       if (typeof onFlash === 'function') {
         const message =
           result?.message ||
-          'Đã gửi mã OTP đặt lại mật khẩu. Vui lòng kiểm tra email (hiệu lực 5 phút).'
+          'Mã xác thực đã được gửi đi. Vui lòng kiểm tra hộp thư.'
         onFlash(message, 'success')
       }
       if (typeof onSentOtp === 'function') {

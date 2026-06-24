@@ -44,6 +44,13 @@ function AppShell() {
   const [flash, setFlash] = useState({ message: '', variant: 'info' })
   const authPages = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password']
 
+  const routePath = page.split('?')[0]
+  const headerPath = routePath.startsWith('/movie/') || routePath.startsWith('/booking/') ? '/movies' : routePath
+  const movieDetailId = routePath.startsWith('/movie/') ? routePath.replace('/movie/', '') : ''
+  const isBookingPage = routePath.startsWith('/booking/') && !routePath.startsWith('/booking/result')
+  const bookingShowtimeId = isBookingPage ? routePath.replace('/booking/', '') : ''
+  const isResultPage = routePath.startsWith('/booking/result')
+
   const flashTimerRef = useRef(null)
 
   const setFlashMessage = (message, variant = 'info') => {
@@ -78,6 +85,13 @@ function AppShell() {
       window.removeEventListener('popstate', handleRouteChange)
     }
   }, [])
+
+  useEffect(() => {
+    if (!isBootstrapping && isBookingPage && !isAuthenticated) {
+      setFlashMessage('Vui lòng đăng nhập để thực hiện đặt vé.', 'warning')
+      handleNavigatePage('/login')
+    }
+  }, [isBookingPage, isAuthenticated, isBootstrapping])
 
   const handleNavigatePage = (nextPage = '/') => {
     const targetPage = nextPage.startsWith('/') ? nextPage : `/${nextPage}`
@@ -125,12 +139,7 @@ function AppShell() {
     return null
   }
 
-  const routePath = page.split('?')[0]
-  const headerPath = routePath.startsWith('/movie/') || routePath.startsWith('/booking/') ? '/movies' : routePath
-  const movieDetailId = routePath.startsWith('/movie/') ? routePath.replace('/movie/', '') : ''
-  const isBookingPage = routePath.startsWith('/booking/') && !routePath.startsWith('/booking/result')
-  const bookingShowtimeId = isBookingPage ? routePath.replace('/booking/', '') : ''
-  const isResultPage = routePath.startsWith('/booking/result')
+
 
   if (isBootstrapping) {
     return (
@@ -267,10 +276,12 @@ function AppShell() {
             <MyTicketsPage onNavigate={handleNavigatePage} />
           )
         ) : isBookingPage ? (
-          <BookingPage
-            showtimeId={bookingShowtimeId}
-            onNavigate={handleNavigatePage}
-          />
+          !isAuthenticated ? null : (
+            <BookingPage
+              showtimeId={bookingShowtimeId}
+              onNavigate={handleNavigatePage}
+            />
+          )
         ) : isResultPage ? (
           <BookingResultPage
             onNavigate={handleNavigatePage}

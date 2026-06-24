@@ -282,6 +282,20 @@ const PaymentService = {
       });
     }
 
+    if (responseCode === '24') {
+      if (bookingId) {
+        await autoCancelBooking(bookingId);
+      }
+      return buildCallbackPayload({
+        bookingId,
+        status: 'CANCELLED',
+        email,
+        stk,
+        tenBank,
+        message: 'Khách hàng hủy giao dịch'
+      });
+    }
+
     if (bookingId) {
       await autoCancelBooking(bookingId);
     }
@@ -308,6 +322,13 @@ const PaymentService = {
       return buildCallbackPayload({ bookingId, status: 'PAID', email, stk, tenBank, message: 'Thanh toán thành công' });
     }
 
+    if (resultCode === 49 || resultCode === 9000) {
+      if (bookingId) {
+        await autoCancelBooking(bookingId);
+      }
+      return buildCallbackPayload({ bookingId, status: 'CANCELLED', email, stk, tenBank, message: 'Khách hàng hủy giao dịch' });
+    }
+
     if (bookingId) {
       await autoCancelBooking(bookingId);
     }
@@ -332,6 +353,13 @@ const PaymentService = {
 
     if (resultCode === 0) {
       return buildCallbackPayload({ bookingId, status: 'PAID', email, stk, tenBank, message: 'Thanh toán thành công' });
+    }
+
+    if (resultCode === 49 || resultCode === 9000) {
+      if (bookingId) {
+        await autoCancelBooking(bookingId);
+      }
+      return buildCallbackPayload({ bookingId, status: 'CANCELLED', email, stk, tenBank, message: 'Khách hàng hủy giao dịch' });
     }
 
     if (bookingId) {

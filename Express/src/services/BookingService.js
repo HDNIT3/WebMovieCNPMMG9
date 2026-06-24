@@ -46,9 +46,10 @@ const BookingService = {
         { status: 'CHECKED_IN' },
         { status: 'LOCKED', createdAt: { $gt: tenMinutesAgo } }
       ]
-    });
+    }).populate('seat');
     if (conflictedTickets.length > 0) {
-      throwError('Một số ghế bạn chọn đã bị khóa hoặc đã được mua bởi người khác. Vui lòng chọn ghế khác!');
+      const conflictedSeatNames = conflictedTickets.map(t => t.seat?.name).filter(Boolean).join(', ');
+      throwError(`Ghế ${conflictedSeatNames} đã được khóa giữ chỗ bởi người dùng khác. Vui lòng chọn ghế khác.`);
     }
 
     // Seats and ticket price calculation
