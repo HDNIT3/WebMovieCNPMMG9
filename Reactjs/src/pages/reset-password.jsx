@@ -38,6 +38,8 @@ export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [cooldown, setCooldown] = useState(0)
+  const [lockoutCooldown, setLockoutCooldown] = useState(0)
+  const [failedAttempts, setFailedAttempts] = useState(0)
   const errorTimerRef = useRef(null)
 
   useEffect(() => {
@@ -52,6 +54,17 @@ export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, 
     return () => clearTimeout(timer)
   }, [cooldown])
 
+  useEffect(() => {
+    if (lockoutCooldown <= 0) {
+      if (failedAttempts >= 5) {
+        setFailedAttempts(0)
+      }
+      return
+    }
+    const timer = setTimeout(() => setLockoutCooldown((value) => value - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [lockoutCooldown, failedAttempts])
+
 
   const setField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
@@ -65,6 +78,11 @@ export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
+
+    if (lockoutCooldown > 0 || failedAttempts >= 5) {
+      setError('Bạn đã nhập sai quá số lần quy định, Vui lòng đợi ít phút')
+      return
+    }
 
     if (!form.email.trim()) {
       setError('Email là bắt buộc.')
@@ -99,7 +117,14 @@ export default function ResetPasswordPage({ onBackLogin, onBackForgot, onFlash, 
         onResetSuccess()
       }
     } catch (err) {
-      setError(err.message || 'Đặt lại mật khẩu thất bại.')
+      const nextFailed = failedAttempts + 1
+      setFailedAttempts(nextFailed)
+      if (nextFailed >= 5) {
+        setLockoutCooldown(120)
+        setError('Bạn đã nhập sai quá số lần quy định, Vui lòng đợi ít phút')
+      } else {
+        setError(err.message || 'Đặt lại mật khẩu thất bại.')
+      }
     } finally {
       setLoading(false)
     }

@@ -257,6 +257,22 @@ export default function BookingPage({ showtimeId, onNavigate }) {
       }
     } catch (err) {
       setError(err.message || 'Đã xảy ra lỗi kết nối với máy chủ.')
+      if (err.message && (err.message.includes('khóa giữ chỗ') || err.message.includes('đã bị khóa hoặc đã được mua'))) {
+        setStep(1)
+        try {
+          const seatsRes = await seatApi.getSeatsByShowtime(showtimeId)
+          if (seatsRes) {
+            setSeats(seatsRes)
+            setSelectedSeats((prev) =>
+              prev.filter((s) =>
+                seatsRes.some((newS) => newS._id === s._id && newS.status === 'AVAILABLE')
+              )
+            )
+          }
+        } catch (seatErr) {
+          console.error('[BookingFlow] Error refetching seats:', seatErr)
+        }
+      }
     } finally {
       setBookingLoading(false)
     }

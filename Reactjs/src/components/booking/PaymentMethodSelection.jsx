@@ -282,7 +282,7 @@ export default function PaymentMethodSelection({
               <div className="mb-4">
                 {/* MoMo Stylized Graphical Logo */}
                 <div 
-                  className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3 bg-white"
+                  className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3"
                   style={{ 
                     width: '38px',
                     height: '38px',

@@ -162,9 +162,7 @@ const AuthService = {
 
         const existingUser = await User.findOne({ email });
         if (!existingUser) {
-            const err = new Error('Email không tồn tại.');
-            err.statusCode = 404;
-            throw err;
+            return;
         }
 
         const otp = await OtpService.generateAndStoreReset(email);
@@ -174,16 +172,15 @@ const AuthService = {
     resetPassword: async (dto) => {
         const { email, otp, newPassword } = dto;
 
-
-        const existingUser = await User.findOne({ email });
-        if (!existingUser) {
-            const err = new Error('Email không tồn tại.');
-            err.statusCode = 404;
+        const isValid = await OtpService.verifyReset(email, otp);
+        if (!isValid) {
+            const err = new Error('OTP không hợp lệ hoặc đã hết hạn.');
+            err.statusCode = 400;
             throw err;
         }
 
-        const isValid = await OtpService.verifyReset(email, otp);
-        if (!isValid) {
+        const existingUser = await User.findOne({ email });
+        if (!existingUser) {
             const err = new Error('OTP không hợp lệ hoặc đã hết hạn.');
             err.statusCode = 400;
             throw err;

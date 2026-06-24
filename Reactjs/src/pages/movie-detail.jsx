@@ -70,7 +70,7 @@ function getTrailerEmbedUrl(url) {
 
 
 function ShowtimeSection({ movieId }) {
-  const { isAdmin, isStaff } = useAuth()
+  const { isAdmin, isStaff, isAuthenticated } = useAuth()
   const [selectedDate, setSelectedDate] = useState('')
   const { showtimes, isLoading, errorMessage } = useShowtimes(movieId)
 
@@ -193,7 +193,12 @@ function ShowtimeSection({ movieId }) {
                                 className="d-flex flex-column align-items-center justify-content-center"
                                 style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
                                 onClick={() => {
-                                  window.location.hash = `#/booking/${st._id || st.id}`;
+                                  if (!isAuthenticated) {
+                                    notifyError('Vui lòng đăng nhập để đặt vé.')
+                                    window.location.hash = '#/login'
+                                  } else {
+                                    window.location.hash = `#/booking/${st._id || st.id}`;
+                                  }
                                 }}
                               >
                                 <span className="fw-bold text-light" style={{ fontSize: '1.2rem' }}>{formatTimeOnly(st.startTime)}</span>
