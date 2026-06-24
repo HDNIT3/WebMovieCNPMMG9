@@ -46,6 +46,9 @@ const initWebRoute = (app) => {
     const statisticsRouter = require('./StatisticsRouter');
     app.use('/statistics', statisticsRouter);
 
+    const chatbotRouter = require('./ChatbotRouter');
+    app.use('/chatbot', chatbotRouter);
+
     app.use('/', router);
 };
 

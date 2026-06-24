@@ -25,6 +25,7 @@ import ToastContainer from './components/layout/ToastContainer.jsx'
 import UserPoints from './pages/UserPoints.jsx'
 import FavoritesPage from './pages/FavoritesPage.jsx'
 import WatchHistoryPage from './pages/WatchHistoryPage.jsx'
+import ChatbotWidget from './components/chatbot/ChatbotWidget.jsx'
 
 function getCurrentPage() {
   const rawHash = window.location.hash.replace(/^#/, '')
@@ -297,6 +298,7 @@ function AppShell() {
         )}
       </main>
       {!isAdminPage && <Footer />}
+      {!isAdminPage && <ChatbotWidget onNavigate={handleNavigatePage} />}
     </div>
   )
 }
