@@ -64,6 +64,7 @@ export default function MyTicketsPage({ onNavigate }) {
 
   // Selected booking for QR codes modal
   const [selectedBooking, setSelectedBooking] = useState(null)
+  const [cancelBookingConfirm, setCancelBookingConfirm] = useState(null)
 
   const [actionLoading, setActionLoading] = useState(false)
   const [toasts, setToasts] = useState([])
@@ -173,33 +174,46 @@ export default function MyTicketsPage({ onNavigate }) {
     return `Còn lại ${minutes}:${String(seconds).padStart(2, '0')}`
   }
 
-  // Cancel action for pending bookings directly from dashboard
-  const handleCancelBooking = async (bookingId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn hủy đơn đặt vé này không?')) return
-
-    try {
-      setActionLoading(true)
-      await bookingApi.cancelBooking(bookingId)
-      showToast('Hủy đơn đặt vé thành công!', 'success')
-      fetchBookings()
-    } catch (err) {
-      showToast(err.message || 'Có lỗi xảy ra khi hủy vé.', 'error')
-    } finally {
-      setActionLoading(false)
-    }
+  // Trigger custom confirmation modal for pending bookings
+  const triggerCancelBooking = (booking) => {
+    setCancelBookingConfirm({
+      id: booking._id,
+      type: 'CANCEL',
+      movieTitle: booking.showtime?.movie?.title || 'Phim',
+      seats: booking.tickets?.map((t) => t.seat?.name).join(', ') || '',
+      totalAmount: booking.totalAmount
+    })
   }
 
-  // Refund action for paid active bookings directly from dashboard
-  const handleRefundBooking = async (bookingId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn hủy vé và nhận hoàn tiền cho đơn hàng này không? Số tiền hoàn lại sẽ được trả về tài khoản thanh toán của bạn.')) return
+  // Trigger custom confirmation modal for paid bookings (refund)
+  const triggerRefundBooking = (booking) => {
+    setCancelBookingConfirm({
+      id: booking._id,
+      type: 'REFUND',
+      movieTitle: booking.showtime?.movie?.title || 'Phim',
+      seats: booking.tickets?.map((t) => t.seat?.name).join(', ') || '',
+      totalAmount: booking.totalAmount
+    })
+  }
+
+  // Execute actual cancel/refund API call after user confirms
+  const executeCancelOrRefund = async () => {
+    if (!cancelBookingConfirm) return
+    const { id, type } = cancelBookingConfirm
+    setCancelBookingConfirm(null)
 
     try {
       setActionLoading(true)
-      await bookingApi.refundBooking(bookingId)
-      showToast('Hủy vé & hoàn tiền thành công! Ghế ngồi của bạn đã được giải phóng.', 'success')
+      if (type === 'CANCEL') {
+        await bookingApi.cancelBooking(id)
+        showToast('Hủy đơn đặt vé thành công!', 'success')
+      } else {
+        await bookingApi.refundBooking(id)
+        showToast('Hủy vé & hoàn tiền thành công! Ghế ngồi của bạn đã được giải phóng.', 'success')
+      }
       fetchBookings()
     } catch (err) {
-      showToast(err.message || 'Có lỗi xảy ra khi hoàn tiền vé.', 'error')
+      showToast(err.message || 'Có lỗi xảy ra khi thực hiện thao tác.', 'error')
     } finally {
       setActionLoading(false)
     }
@@ -442,7 +456,7 @@ export default function MyTicketsPage({ onNavigate }) {
                                   <button
                                     type="button"
                                     className="btn btn-outline-danger btn-sm rounded-3 px-3 py-1.5 text-xs fw-bold"
-                                    onClick={() => handleRefundBooking(booking._id)}
+                                    onClick={() => triggerRefundBooking(booking)}
                                     disabled={actionLoading}
                                   >
                                     ↩️ Hủy & Hoàn tiền
@@ -490,10 +504,10 @@ export default function MyTicketsPage({ onNavigate }) {
                             )}
                             {status === 'PENDING' && (
                               <>
-                                <button
+                                 <button
                                   type="button"
                                   className="btn btn-outline-danger btn-sm rounded-3 px-3 py-1.5 text-xs"
-                                  onClick={() => handleCancelBooking(booking._id)}
+                                  onClick={() => triggerCancelBooking(booking)}
                                   disabled={actionLoading}
                                 >
                                   Hủy đặt
@@ -659,6 +673,69 @@ export default function MyTicketsPage({ onNavigate }) {
         }}
         showToast={showToast}
       />
+
+      {cancelBookingConfirm && (
+        <div
+          className="position-fixed top-0 start-0 end-0 bottom-0 d-flex align-items-center justify-content-center p-3"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.85)',
+            backdropFilter: 'blur(10px)',
+            zIndex: 1060
+          }}
+        >
+          <div
+            className="card border-0 text-light p-4 rounded-4 shadow-2xl w-100 bg-dark animate-fade-in"
+            style={{
+              maxWidth: '480px',
+              backgroundColor: '#1e293b',
+              border: '1px solid rgba(255, 255, 255, 0.08)'
+            }}
+          >
+            <div className="text-center mb-3">
+              <span className="fs-1 d-block mb-2">
+                {cancelBookingConfirm.type === 'CANCEL' ? '⚠️' : '💸'}
+              </span>
+              <h5 className={`fw-bold text-uppercase ${cancelBookingConfirm.type === 'CANCEL' ? 'text-warning' : 'text-danger'}`}>
+                {cancelBookingConfirm.type === 'CANCEL' ? 'Xác Nhận Hủy Đặt Vé' : 'Xác Nhận Hủy & Hoàn Tiền'}
+              </h5>
+            </div>
+
+            <div className="text-white-50 mb-4" style={{ fontSize: '0.9rem', lineHeight: '1.6' }}>
+              <p className="mb-2">Bạn có chắc chắn muốn thực hiện thao tác này cho đơn hàng sau?</p>
+              <div className="p-3 rounded-3 mb-3" style={{ backgroundColor: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                <p className="mb-1 text-light">🎬 Phim: <strong>{cancelBookingConfirm.movieTitle}</strong></p>
+                <p className="mb-1 text-light">💺 Ghế: <strong>{cancelBookingConfirm.seats}</strong></p>
+                <p className="mb-0 text-light">💵 Tổng tiền: <strong className="text-warning">{formatPrice(cancelBookingConfirm.totalAmount)}</strong></p>
+              </div>
+              <p className="mb-0 text-xs">
+                {cancelBookingConfirm.type === 'CANCEL' 
+                  ? 'Hành động này sẽ giải phóng ghế ngồi đã chọn của bạn ngay lập tức.' 
+                  : 'Số tiền hoàn lại sẽ được trả về tài khoản thanh toán của bạn, đồng thời giải phóng ghế ngồi.'}
+              </p>
+            </div>
+
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-outline-secondary flex-grow-1 py-2 rounded-3 fw-bold text-light"
+                onClick={() => setCancelBookingConfirm(null)}
+                disabled={actionLoading}
+                style={{ borderColor: 'rgba(255,255,255,0.1)' }}
+              >
+                Không, Quay lại
+              </button>
+              <button
+                type="button"
+                className={`btn flex-grow-1 py-2 rounded-3 fw-bold text-white ${cancelBookingConfirm.type === 'CANCEL' ? 'btn-warning text-dark' : 'btn-danger'}`}
+                onClick={executeCancelOrRefund}
+                disabled={actionLoading}
+              >
+                {actionLoading ? 'Đang xử lý...' : 'Đồng ý, Hủy'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deleteReviewId && (
         <div
