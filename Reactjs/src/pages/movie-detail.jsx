@@ -4,7 +4,7 @@ import { useShowtimes } from '../hooks/useShowtimes.js'
 import { useAuth } from '../components/context/auth.context.jsx'
 import MovieReviews from '../components/layout/MovieReviews.jsx'
 import { favoriteApi } from '../services/favorite.api.js'
-import { getSimilarMovies } from '../services/movie.api.js'
+import { getSimilarMovies, getMovieById } from '../services/movie.api.js'
 import { notifySuccess, notifyError } from '../util/notify.js'
 
 
@@ -232,18 +232,32 @@ function ShowtimeSection({ movieId }) {
 export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, onOpenMovie }) {
   const { movies } = useMovieCatalog()
   const { isAuthenticated } = useAuth()
+  const [localMovie, setLocalMovie] = useState(null)
+  const [movieLoading, setMovieLoading] = useState(false)
   const [ratingStats, setRatingStats] = useState({ averageRating: 0, totalReviews: 0 })
   const [isFavorite, setIsFavorite] = useState(false)
   const [favLoading, setFavLoading] = useState(false)
   const [similarMovies, setSimilarMovies] = useState([])
 
-  const movie = useMemo(
-    () => movies.find((item) => getMovieId(item) === detailMovieId),
-    [detailMovieId, movies]
-  )
+  const movie = useMemo(() => {
+    if (localMovie && getMovieId(localMovie) === detailMovieId) return localMovie
+    return movies.find((item) => getMovieId(item) === detailMovieId) || null
+  }, [detailMovieId, movies, localMovie])
 
   useEffect(() => {
     if (!detailMovieId) return
+
+    setMovieLoading(true)
+    getMovieById(detailMovieId)
+      .then((data) => {
+        setLocalMovie(data)
+      })
+      .catch((err) => {
+        console.error('Lỗi khi tải chi tiết phim:', err)
+      })
+      .finally(() => {
+        setMovieLoading(false)
+      })
 
     getSimilarMovies(detailMovieId, 8)
       .then((data) => setSimilarMovies(Array.isArray(data) ? data : []))
@@ -288,6 +302,19 @@ export default function MovieDetailPage({ movieId: detailMovieId, onBackMovies, 
     } finally {
       setFavLoading(false)
     }
+  }
+
+  if (movieLoading && !movie) {
+    return (
+      <section className="movie-page container-fluid px-3 px-lg-4">
+        <div className="movie-empty-state">
+          <div className="spinner-border text-danger mb-3" role="status">
+            <span className="visually-hidden">Đang tải...</span>
+          </div>
+          <p>Đang tải chi tiết phim...</p>
+        </div>
+      </section>
+    )
   }
 
   if (!movie) {

@@ -12,13 +12,26 @@ const ChatbotController = {
                 });
             }
 
-            // Sanitize input
             const sanitizedMessages = messages.map(m => ({
                 role: m.role === 'assistant' ? 'assistant' : 'user',
                 content: String(m.content || '').substring(0, 1000),
             }));
 
-            const result = await ChatbotService.handleMessage(sanitizedMessages);
+            const token = req.cookies?.accessToken;
+            let currentUser = null;
+            if (token) {
+                try {
+                    const Jwt = require('../services/JwtService');
+                    const payload = Jwt.verifyToken(token);
+                    if (payload) {
+                        currentUser = { id: payload.id, role: payload.role };
+                    }
+                } catch (jwtErr) {
+                    console.log('[ChatbotController] Optional JWT check failed:', jwtErr.message);
+                }
+            }
+
+            const result = await ChatbotService.handleMessage(sanitizedMessages, currentUser);
 
             return res.status(200).json({
                 success: true,

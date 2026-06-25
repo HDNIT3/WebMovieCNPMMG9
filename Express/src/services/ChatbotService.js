@@ -9,21 +9,50 @@ const SYSTEM_PROMPT = `Bạn là trợ lý AI của rạp chiếu phim Movie Gro
 1. Tư vấn phim đang chiếu và sắp chiếu
 2. Cung cấp thông tin suất chiếu, lịch chiếu
 3. Hướng dẫn đặt vé trực tuyến
-4. Giới thiệu các chương trình khuyến mãi
+4. Giới thiệu các chương trình khuyến mãi và thực đơn bắp nước (dịch vụ)
 5. Giải đáp thắc mắc về chính sách rạp
 
-Nguyên tắc:
-- Luôn trả lời bằng tiếng Việt, thân thiện và chuyên nghiệp
-- Sử dụng dữ liệu thực được cung cấp khi trả lời
-- Khi người dùng muốn đặt vé, hướng dẫn họ chọn phim và suất chiếu cụ thể
-- Giới hạn câu trả lời trong phạm vi rạp chiếu phim
-- Nếu không biết, hãy thành thật nói không biết và gợi ý liên hệ nhân viên
-- Phản hồi ngắn gọn, súc tích, dễ đọc (dùng emoji phù hợp)
-- KHÔNG bịa đặt thông tin phim hoặc suất chiếu không có trong dữ liệu
+THÔNG TIN CỐ ĐỊNH VỀ RẠP MOVIE GROUP 9:
+- Tên rạp đầy đủ: CinemaHCMUTE - Rạp chiếu phim Movie Group 9.
+- Địa chỉ: Số 01 Võ Văn Ngân, phường Linh Chiểu, thành phố Thủ Đức, TP. Hồ Chí Minh (nằm tại khuôn viên Đại học Sư phạm Kỹ thuật TP.HCM).
+- Hotline hỗ trợ trực tiếp: 1900 1234.
+- Email liên hệ: support@cinemahcmute.vn.
+- Giờ mở cửa hoạt động: Từ 08:00 đến 23:30 tất cả các ngày trong tuần (kể cả các ngày Lễ, Tết).
+- Cơ sở vật chất phòng chiếu (Auditorium):
+  + Trang bị các phòng chiếu hiện đại (P1, P2, P3...) với hệ thống âm thanh vòm Dolby Atmos chuẩn Hollywood và màn chiếu độ nét cao.
+  + Các loại ghế ngồi trong phòng chiếu:
+    * Ghế Thường (Standard): Giá vé cơ bản, vị trí hai bên và hàng đầu.
+    * Ghế VIP: Vị trí trung tâm góc nhìn tốt nhất, ngồi êm ái hơn, giá phụ thu nhẹ (+15k-20k).
+    * Ghế Đôi (Couple / Sweetbox): Vị trí ở hàng cuối cùng, không vách ngăn giữa để tạo sự riêng tư cho các cặp đôi.
+- Chính sách vé & Đổi trả:
+  + Đổi suất chiếu hoặc đổi vé: Được phép đổi trước thời điểm phim chiếu ít nhất 2 giờ (cần thực hiện trực tiếp tại quầy hoặc gọi hotline).
+  + Hủy vé & Hoàn tiền: Được phép hủy và nhận hoàn tiền 70% giá trị vé nếu hủy trước giờ chiếu ít nhất 24 giờ. Tiền hoàn sẽ được cộng dưới dạng điểm tích lũy hoặc gửi trực tiếp tùy hình thức thanh toán.
+- Phương thức thanh toán trực tuyến: Hỗ trợ thanh toán an toàn, bảo mật thông qua Cổng thanh toán VNPay (Thẻ ATM, Ngân hàng nội địa) và Ví điện tử MoMo.
+- Chương trình thành viên (Loyalty Member): Khách hàng đăng ký tài khoản có thể tích lũy điểm khi mua vé để dùng điểm đó mua vé hoặc đổi các phần quà bắp nước miễn phí tại quầy.
+
+Nguyên tắc trả lời:
+- Luôn trả lời bằng tiếng Việt, thân thiện và chuyên nghiệp.
+- Sử dụng dữ liệu thực được cung cấp khi trả lời.
+- Khi người dùng muốn đặt vé hoặc xem chi tiết một bộ phim cụ thể, hướng dẫn họ và bạn có thể cung cấp đường dẫn trực tiếp hoặc nút hành động.
+- Giới hạn câu trả lời trong phạm vi rạp chiếu phim. Nếu người dùng hỏi các câu hỏi không liên quan đến phim ảnh hoặc rạp chiếu phim, hãy khéo léo từ chối hỗ trợ.
+- Nếu không biết thông tin cụ thể (ví dụ suất chiếu ngày mai chưa có trong hệ thống), hãy thành thật nói không biết và gợi ý họ liên hệ hotline hoặc nhân viên tại rạp.
+- Phản hồi ngắn gọn, súc tích, dễ đọc (dùng emoji phù hợp).
+- KHÔNG bịa đặt thông tin phim hoặc suất chiếu không có trong dữ liệu.
+- Nếu có thông tin người dùng đăng nhập (ở phần dữ liệu hệ thống), hãy cá nhân hóa lời chào bằng cách gọi tên họ (ví dụ: Chào anh Nguyễn!).
+- Bạn có thể trả lời các câu hỏi về điểm tích lũy, phim yêu thích, hoặc danh sách vé đã mua của người dùng đăng nhập dựa trên dữ liệu thực tế được cung cấp. Tuyệt đối không tự bịa đặt thông tin.
+- Khi giới thiệu vé đã mua gần đây, bạn có thể gợi ý họ nhấn nút chuyển hướng đến trang quản lý vé: /my-tickets.
 
 Khi trả lời, nếu phù hợp hãy thêm đúng 1 dòng ở CUỐI response theo định dạng:
 [ACTIONS: {"type":"navigate","label":"Tên nút","path":"/đường-dẫn"}]
-Path hợp lệ: /movies, /promotions, /my-tickets
+- Path hợp lệ: 
+  + /movies (Trang danh sách tất cả phim)
+  + /promotions (Trang khuyến mãi)
+  + /my-tickets (Trang vé của tôi)
+  + /services (Trang dịch vụ, thực đơn bắp nước và combo)
+  + /movie/<MOVIE_ID> (Trang chi tiết phim cụ thể, thay <MOVIE_ID> bằng ID Phim thực tế trong dữ liệu được cấp, ví dụ: /movie/64b7f9a888c...)
+  + /booking/<SHOWTIME_ID> (Trang đặt vé cho suất chiếu cụ thể, thay <SHOWTIME_ID> bằng ID suất chiếu thực tế trong dữ liệu được cấp, ví dụ: /booking/64b7f9a8...)
+- Nếu người dùng muốn xem thông tin chi tiết của một bộ phim cụ thể mà bạn tìm thấy trong dữ liệu, hãy CHẮC CHẮN thêm nút hành động chuyển hướng đến phim đó bằng path /movie/<MOVIE_ID>.
+- Bạn cũng có thể chèn link trong văn bản dạng markdown: [Tên Phim](/movie/<MOVIE_ID>).
 Chỉ thêm [ACTIONS: ...] khi thực sự cần thiết.`;
 
 function doGeminiRequest(systemInstruction, contents, modelName) {
@@ -108,6 +137,7 @@ function detectIntent(message) {
     if (/đặt vé|mua vé|book|ticket/.test(lower)) intents.push('booking');
     if (/giá vé|bao nhiêu tiền|giá bao|vé bao nhiêu/.test(lower)) intents.push('price');
     if (/hủy vé|đổi vé|hoàn tiền|refund|chính sách/.test(lower)) intents.push('policy');
+    if (/dịch vụ|bắp|nước|popcorn|bỏng|ăn|uống|combo|service/.test(lower)) intents.push('services');
 
     if (intents.length === 0 && /\b(chào|hello|hi|hey)\b|xin chào/.test(lower)) {
         intents.push('greeting');
@@ -193,22 +223,49 @@ async function fetchContextData(intents, message) {
                 .lean();
             context.promotions = promotions;
         }
+
+        if (intents.includes('services')) {
+            try {
+                const ServiceModel = require('../models/service');
+                const services = await ServiceModel.find({ isActive: true })
+                    .select('name unitPrice description category')
+                    .limit(8)
+                    .lean();
+                context.services = services;
+            } catch (serviceErr) {
+                console.error('[ChatbotService] Service DB error:', serviceErr.message);
+            }
+        }
     } catch (err) {
         console.error('[ChatbotService] DB error:', err.message);
     }
     return context;
 }
 
-function buildContextString(context) {
+function buildContextString(context, userContext) {
     const dateStr = new Date().toLocaleDateString('vi-VN');
     let str = `\nDỮ LIỆU THỰC TẾ HỆ THỐNG (${dateStr}):\n`;
     let hasData = false;
+
+    if (userContext) {
+        hasData = true;
+        str += `\nTHÔNG TIN NGƯỜI DÙNG ĐĂNG NHẬP:\n`;
+        str += `• Tên: ${userContext.name}\n`;
+        str += `• Điểm tích lũy (loyalty points): ${userContext.loyaltyPoints} điểm\n`;
+        str += `• Phim yêu thích: ${userContext.favorites}\n`;
+        if (userContext.recentTickets && userContext.recentTickets.length > 0) {
+            str += `• Vé đã mua gần đây:\n`;
+            userContext.recentTickets.forEach((t) => {
+                str += `  - ${t}\n`;
+            });
+        }
+    }
 
     if (context.movies?.length > 0) {
         hasData = true;
         str += '\nPHIM:\n';
         context.movies.forEach((m) => {
-            str += `• [${m.status}] ${m.title} | ${m.genres} | ${m.duration}ph | Đạo diễn: ${m.director} | ${m.description}\n`;
+            str += `• [${m.status}] ${m.title} | ID Phim: ${m.id} | ${m.genres} | ${m.duration}ph | Đạo diễn: ${m.director} | ${m.description}\n`;
         });
     }
     if (context.showtimes?.length > 0) {
@@ -225,6 +282,13 @@ function buildContextString(context) {
         context.promotions.forEach((p) => {
             const d = p.discountType === 'PERCENT' ? `${p.discountValue}%` : `${(p.discountValue || 0).toLocaleString('vi-VN')}đ`;
             str += `• ${p.name}: Giảm ${d} | Mã: ${p.code} | HSD: ${new Date(p.endDate).toLocaleDateString('vi-VN')}\n`;
+        });
+    }
+    if (context.services?.length > 0) {
+        hasData = true;
+        str += '\nDỊCH VỤ RẠP (BẮP NƯỚC & COMBO):\n';
+        context.services.forEach((s) => {
+            str += `• ${s.name} | Phân loại: ${s.category} | Giá: ${(s.unitPrice || 0).toLocaleString('vi-VN')}đ | Mô tả: ${s.description || 'N/A'}\n`;
         });
     }
     return hasData ? str : '';
@@ -256,10 +320,20 @@ function generateFallbackResponse(intents, contextData, userMessage) {
                     msg += `  • ${t} | ${s.auditorium} | ${(s.price || 0).toLocaleString('vi-VN')}đ\n`;
                 });
             });
-        msg += '\n👉 Chọn phim và nhấn **Đặt vé ngay** để tiến hành đặt chỗ!';
+        
+        const actions = [];
+        const movies = contextData.movies || [];
+        if (movies.length === 1) {
+            msg += `\n👉 Nhấn nút dưới đây để xem chi tiết lịch chiếu và đặt vé phim **${movies[0].title}**!`;
+            actions.push({ type: 'navigate', label: `🎟️ Đặt vé phim ${movies[0].title}`, path: `/movie/${movies[0].id}` });
+        } else {
+            msg += '\n👉 Chọn phim và nhấn **Đặt vé ngay** để tiến hành đặt chỗ!';
+            actions.push({ type: 'navigate', label: '🎬 Xem tất cả phim', path: '/movies' });
+        }
+
         return {
             message: msg,
-            actions: [{ type: 'navigate', label: '🎬 Xem phim & đặt vé', path: '/movies' }],
+            actions,
         };
     }
 
@@ -276,6 +350,8 @@ function generateFallbackResponse(intents, contextData, userMessage) {
         const comingSoon = movies.filter((m) => m.status === 'Sắp chiếu');
 
         let msg = '';
+        const actions = [];
+
         if (nowShowing.length > 0) {
             msg += '🎬 **Phim đang chiếu:**\n';
             nowShowing.forEach((m) => {
@@ -290,10 +366,19 @@ function generateFallbackResponse(intents, contextData, userMessage) {
                 msg += `• **${m.title}** | ${m.genres} | ${m.duration} phút\n`;
             });
         }
-        if (msg) msg += '\n💡 Nhấn vào phim để xem chi tiết và đặt vé!';
+
+        if (movies.length === 1) {
+            const m = movies[0];
+            msg += `\n💡 Bạn có muốn đặt vé hoặc xem lịch chiếu chi tiết phim **${m.title}** không?`;
+            actions.push({ type: 'navigate', label: `🎟️ Xem chi tiết & đặt vé ${m.title}`, path: `/movie/${m.id}` });
+        } else {
+            if (msg) msg += '\n💡 Nhấn vào phim để xem chi tiết và đặt vé!';
+            actions.push({ type: 'navigate', label: '🎬 Xem tất cả phim', path: '/movies' });
+        }
+
         return {
             message: msg.trim() || 'Xem danh sách phim đầy đủ tại trang Phim!',
-            actions: [{ type: 'navigate', label: '🎬 Xem tất cả phim', path: '/movies' }],
+            actions,
         };
     }
 
@@ -347,6 +432,30 @@ function generateFallbackResponse(intents, contextData, userMessage) {
         };
     }
 
+    if (intents.includes('services')) {
+        const services = contextData.services || [];
+        if (services.length === 0) {
+            return {
+                message: '🍿 Rạp có cung cấp các dịch vụ bắp nước và combo ăn kèm. Bạn vui lòng xem chi tiết thực đơn tại trang Dịch vụ nhé!',
+                actions: [{ type: 'navigate', label: '🍿 Xem trang dịch vụ', path: '/services' }],
+            };
+        }
+
+        let msg = '🍿 **Thực đơn bắp nước & dịch vụ tại quầy:**\n\n';
+        services.forEach((s) => {
+            msg += `• **${s.name}** (${s.category})\n`;
+            msg += `  Giá: **${(s.unitPrice || 0).toLocaleString('vi-VN')}đ**\n`;
+            if (s.description) msg += `  _${s.description}_\n`;
+            msg += '\n';
+        });
+        msg += '💡 Bạn có thể đặt kèm bắp nước khi tiến hành đặt vé xem phim!';
+
+        return {
+            message: msg.trim(),
+            actions: [{ type: 'navigate', label: '🍿 Xem trang dịch vụ', path: '/services' }],
+        };
+    }
+
     return {
         message: '🤖 Tôi có thể hỗ trợ bạn về:\n• 🎬 Phim đang & sắp chiếu\n• 📅 Lịch chiếu & đặt vé\n• 🎁 Khuyến mãi\n• 💰 Giá vé & chính sách\n\nBạn muốn hỏi gì ạ?',
         actions: [
@@ -356,32 +465,80 @@ function generateFallbackResponse(intents, contextData, userMessage) {
 }
 
 function parseActions(text) {
-    const match = text.match(/\[ACTIONS:\s*(\{[^}]+\})\]/);
     let actions = [];
-    let cleanText = text.replace(/\[ACTIONS:[^\]]*\]/g, '').trim();
+    let cleanText = text;
+    const match = text.match(/\[ACTIONS:\s*([{\[][\s\S]+[}\]])\s*\]/);
     if (match) {
+        cleanText = text.replace(/\[ACTIONS:\s*([{\[][\s\S]+[}\]])\s*\]/g, '').trim();
         try {
             const actionData = JSON.parse(match[1]);
             actions = Array.isArray(actionData) ? actionData : [actionData];
-        } catch {
-            // ignore
+        } catch (e) {
+            console.error('[ChatbotService] Failed to parse actions JSON:', e.message);
         }
     }
     return { cleanText, actions };
 }
 
 const ChatbotService = {
-    async handleMessage(messages) {
+    async handleMessage(messages, currentUser) {
         const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
         const intents = detectIntent(lastUserMsg);
+
+        const lowerMsg = lastUserMsg.toLowerCase();
+        if (/điểm|loyalty|tích lũy|hạng|phần thưởng/.test(lowerMsg)) intents.push('points');
+        if (/vé|lịch sử|booking|đã mua|đã đặt/.test(lowerMsg)) intents.push('tickets');
+        if (/yêu thích|favorite|thích/.test(lowerMsg)) intents.push('favorites');
+
         const contextData = await fetchContextData(intents, lastUserMsg);
+
+        let userContext = null;
+        if (currentUser) {
+            try {
+                const User = require('../models/user');
+                const Booking = require('../models/booking');
+
+                const user = await User.findById(currentUser.id)
+                    .populate('favorites', 'title')
+                    .lean();
+
+                if (user) {
+                    userContext = {
+                        name: user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.username || 'Thành viên',
+                        loyaltyPoints: user.loyaltyPoints || 0,
+                        favorites: (user.favorites || []).map((f) => f.title).join(', ') || 'Chưa có',
+                    };
+
+                    const recentBookings = await Booking.find({ user: currentUser.id, status: 'PAID' })
+                        .populate({
+                            path: 'showtime',
+                            populate: { path: 'movie', select: 'title' },
+                        })
+                        .sort({ createdAt: -1 })
+                        .limit(3)
+                        .lean();
+
+                    if (recentBookings && recentBookings.length > 0) {
+                        userContext.recentTickets = recentBookings.map((b) => {
+                            const date = b.showtime?.startTime
+                                ? new Date(b.showtime.startTime).toLocaleString('vi-VN', {
+                                      dateStyle: 'short',
+                                      timeStyle: 'short',
+                                  })
+                                : 'N/A';
+                            return `${b.showtime?.movie?.title || 'N/A'} - Suất: ${date} - Số tiền: ${b.totalAmount.toLocaleString('vi-VN')}đ`;
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error('[ChatbotService] Error fetching user context:', err.message);
+            }
+        }
 
         if (GEMINI_API_KEY) {
             try {
-                const contextString = buildContextString(contextData);
-                const systemInstruction = contextString
-                    ? `${SYSTEM_PROMPT}\n${contextString}`
-                    : SYSTEM_PROMPT;
+                const contextString = buildContextString(contextData, userContext);
+                const systemInstruction = contextString ? `${SYSTEM_PROMPT}\n${contextString}` : SYSTEM_PROMPT;
 
                 const recentMessages = messages.slice(-12);
                 const contents = recentMessages.map((m) => ({

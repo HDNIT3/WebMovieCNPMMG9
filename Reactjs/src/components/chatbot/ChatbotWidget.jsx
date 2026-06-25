@@ -35,6 +35,13 @@ function renderContent(text) {
     .replace(/'/g, '&#039;')
   return escaped
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
+      let targetHref = href
+      if (href.startsWith('/') && !href.startsWith('/#')) {
+        targetHref = `#${href}`
+      }
+      return `<a href="${targetHref}" class="chatbot-inline-link">${label}</a>`
+    })
     .replace(/\n/g, '<br/>')
 }
 
@@ -47,10 +54,63 @@ export default function ChatbotWidget({ onNavigate }) {
   const [isLoading, setIsLoading] = useState(false)
   const [hasUnread, setHasUnread] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
+  const [isListening, setIsListening] = useState(false)
 
   const messagesEndRef = useRef(null)
   const inputRef = useRef(null)
   const textareaRef = useRef(null)
+  const recognitionRef = useRef(null)
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (SpeechRecognition) {
+      const rec = new SpeechRecognition()
+      rec.continuous = false
+      rec.lang = 'vi-VN'
+      rec.interimResults = false
+
+      rec.onstart = () => {
+        setIsListening(true)
+      }
+
+      rec.onend = () => {
+        setIsListening(false)
+      }
+
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript
+        if (transcript) {
+          setInput(prev => {
+            const space = prev && !prev.endsWith(' ') ? ' ' : ''
+            return prev + space + transcript
+          })
+        }
+      }
+
+      rec.onerror = (e) => {
+        console.error('Speech recognition error:', e.error)
+        setIsListening(false)
+        if (e.error === 'not-allowed') {
+          alert('Vui lòng cấp quyền sử dụng microphone cho trình duyệt để sử dụng tính năng này.')
+        }
+      }
+
+      recognitionRef.current = rec
+    }
+  }, [])
+
+  const toggleListening = () => {
+    if (!recognitionRef.current) {
+      alert('Trình duyệt của bạn không hỗ trợ nhận diện giọng nói.')
+      return
+    }
+
+    if (isListening) {
+      recognitionRef.current.stop()
+    } else {
+      recognitionRef.current.start()
+    }
+  }
 
   const storageKey = user ? `movie_chatbot_history_${user._id || user.id}` : 'movie_chatbot_history_guest'
 
@@ -182,6 +242,10 @@ export default function ChatbotWidget({ onNavigate }) {
     if (action.type === 'navigate' && action.path && onNavigate) {
       onNavigate(action.path)
       closeChat()
+    } else if (action.type === 'quick_reply' && action.text) {
+      sendMessage(action.text)
+    } else if (action.type === 'link' && action.url) {
+      window.open(action.url, '_blank')
     }
   }
 
@@ -309,6 +373,18 @@ export default function ChatbotWidget({ onNavigate }) {
               maxLength={500}
               aria-label="Nhập câu hỏi"
             />
+            {recognitionRef.current && (
+              <button
+                type="button"
+                className={`chatbot-mic-btn ${isListening ? 'is-listening' : ''}`}
+                onClick={toggleListening}
+                disabled={isLoading}
+                title="Nói để nhập văn bản"
+                aria-label="Nói để nhập văn bản"
+              >
+                {isListening ? '🛑' : '🎤'}
+              </button>
+            )}
             <button
               id="chatbot-send-btn"
               className="chatbot-send-btn"
