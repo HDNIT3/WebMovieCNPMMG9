@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { getUsersByAdmin, updateUserByAdmin } from '../../services/user.api.js'
 import { notifyError, notifySuccess } from '../../util/notify.js'
 
@@ -53,8 +53,9 @@ export default function AdminUsers() {
   }, [searchVal, roleFilter, statusFilter])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchUsers(1)
-  }, [roleFilter, statusFilter])
+  }, [roleFilter, statusFilter, fetchUsers])
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
@@ -65,7 +66,6 @@ export default function AdminUsers() {
     setSearchVal('')
     setRoleFilter('')
     setStatusFilter('')
-    // Reset immediately using setTimeout to ensure values are updated
     setTimeout(() => {
       getUsersByAdmin({ page: 1, limit: 10 }).then(data => {
         setUsers(data.items || [])

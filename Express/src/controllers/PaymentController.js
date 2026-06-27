@@ -76,54 +76,60 @@ const PaymentController = {
       const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
       const skip = (pageNum - 1) * limitNum;
 
-      // Lọc booking theo status và keyword
+      // Lọc booking theo status
       let bookingFilter = {};
       if (status) bookingFilter.status = status;
 
-      // Lấy tất cả payments (có populate booking)
-      let paymentQuery = Payment.find()
+      // Lấy tất cả bookings (có populate payment, user, showtime, movie)
+      let bookingQuery = Booking.find(bookingFilter)
+        .populate('payment')
+        .populate('user', 'firstName lastName email username')
         .populate({
-          path: 'booking',
-          match: bookingFilter,
-          populate: [
-            { path: 'user', select: 'firstName lastName email username' },
-            { path: 'showtime', select: 'startTime', populate: { path: 'movie', select: 'title' } },
-          ]
+          path: 'showtime',
+          select: 'startTime',
+          populate: { path: 'movie', select: 'title' }
         })
         .sort({ createdAt: -1 });
 
+      const allBookings = await bookingQuery.exec();
+
+      // Lọc theo payment method nếu có
+      let filtered = allBookings;
       if (method) {
-        paymentQuery = Payment.find({ paymentMethod: method })
-          .populate({
-            path: 'booking',
-            match: bookingFilter,
-            populate: [
-              { path: 'user', select: 'firstName lastName email username' },
-              { path: 'showtime', select: 'startTime', populate: { path: 'movie', select: 'title' } },
-            ]
-          })
-          .sort({ createdAt: -1 });
+        filtered = filtered.filter(b => b.payment && b.payment.paymentMethod === method);
       }
 
-      const allPayments = await paymentQuery.exec();
+      // Map bookings thành simulated payment items
+      let paymentItems = filtered.map(b => {
+        const p = b.payment;
+        return {
+          _id: p?._id || b._id,
+          booking: b,
+          paymentMethod: p?.paymentMethod || '-',
+          paytime: p?.paytime || null,
+          email: p?.email || null,
+          number: p?.number || null,
+          message: p?.message || (b.status === 'PENDING' ? 'Chờ thanh toán' : b.status === 'CANCELLED' ? 'Đã huỷ' : ''),
+          createdAt: p?.createdAt || b.createdAt,
+          updatedAt: p?.updatedAt || b.updatedAt
+        };
+      });
 
-      // Lọc ra những payment có booking hợp lệ (do populate với match có thể null)
-      let filtered = allPayments.filter(p => p.booking != null);
-
-      // Filter keyword theo email/name booking
+      // Filter keyword theo email/name booking hoặc tên phim
       if (q) {
         const kw = q.toLowerCase();
-        filtered = filtered.filter(p => {
-          const user = p.booking?.user;
-          const email = (user?.email || p.email || '').toLowerCase();
-          const name = `${user?.firstName || ''} ${user?.lastName || ''}`.toLowerCase();
-          const movieTitle = (p.booking?.showtime?.movie?.title || '').toLowerCase();
-          return email.includes(kw) || name.includes(kw) || movieTitle.includes(kw) || p.paymentMethod?.toLowerCase().includes(kw);
+        paymentItems = paymentItems.filter(item => {
+          const booking = item.booking;
+          const user = booking?.user;
+          const email = (user?.email || booking?.customerEmail || item.email || '').toLowerCase();
+          const name = `${user?.firstName || ''} ${user?.lastName || ''}`.trim().toLowerCase() || (booking?.customerName || '').toLowerCase();
+          const movieTitle = (booking?.showtime?.movie?.title || '').toLowerCase();
+          return email.includes(kw) || name.includes(kw) || movieTitle.includes(kw) || item.paymentMethod?.toLowerCase().includes(kw);
         });
       }
 
-      const total = filtered.length;
-      const paginated = filtered.slice(skip, skip + limitNum);
+      const total = paymentItems.length;
+      const paginated = paymentItems.slice(skip, skip + limitNum);
 
       return ok(res, {
         items: paginated,
@@ -138,7 +144,7 @@ const PaymentController = {
 
   getPaymentById: async (req, res) => {
     try {
-      const payment = await Payment.findById(req.params.id)
+      let payment = await Payment.findById(req.params.id)
         .populate({
           path: 'booking',
           populate: [
@@ -147,6 +153,32 @@ const PaymentController = {
             { path: 'tickets' },
           ]
         });
+
+      if (!payment) {
+        const booking = await Booking.findById(req.params.id)
+          .populate('payment')
+          .populate('user', 'firstName lastName email username phone')
+          .populate({
+            path: 'showtime',
+            select: 'startTime',
+            populate: { path: 'movie', select: 'title posterUrl' }
+          })
+          .populate('tickets');
+
+        if (booking) {
+          payment = {
+            _id: booking.payment?._id || booking._id,
+            booking: booking,
+            paymentMethod: booking.payment?.paymentMethod || '-',
+            paytime: booking.payment?.paytime || null,
+            email: booking.payment?.email || null,
+            number: booking.payment?.number || null,
+            message: booking.payment?.message || (booking.status === 'PENDING' ? 'Chờ thanh toán' : booking.status === 'CANCELLED' ? 'Đã huỷ' : ''),
+            createdAt: booking.payment?.createdAt || booking.createdAt,
+            updatedAt: booking.payment?.updatedAt || booking.updatedAt
+          };
+        }
+      }
 
       if (!payment) {
         return fail(res, 'Không tìm thấy thanh toán.', 404);

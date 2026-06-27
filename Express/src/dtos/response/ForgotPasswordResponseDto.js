@@ -5,7 +5,7 @@ class ForgotPasswordResponseDto {
         this.data = data;
     }
     static ok() {
-        return new ForgotPasswordResponseDto(true, 'Đã gửi mã OTP đặt lại mật khẩu. Vui lòng kiểm tra email (hiệu lực 5 phút).', null);
+        return new ForgotPasswordResponseDto(true, 'Mã xác thực đã được gửi đi. Vui lòng kiểm tra hộp thư.', null);
     }
     static fail(message) {
         return new ForgotPasswordResponseDto(false, message, null);

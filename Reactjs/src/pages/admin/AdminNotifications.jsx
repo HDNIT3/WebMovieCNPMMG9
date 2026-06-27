@@ -92,13 +92,13 @@ export default function AdminNotifications() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchIncoming(1)
     if (isAdmin || isStaff) {
       fetchBroadcasts(1)
     }
   }, [fetchIncoming, fetchBroadcasts, isAdmin, isStaff])
 
-  // Realtime: lắng nghe event từ socket.context
   useEffect(() => {
     const handler = (e) => {
       const noti = e.detail
@@ -217,7 +217,6 @@ export default function AdminNotifications() {
   const handleSendBroadcast = async (e) => {
     e.preventDefault()
     if (!title.trim() || !content.trim()) return
-    // Nếu có nhập email nhưng chưa tìm thấy user thì chặn
     if (targetEmail.trim() && !targetUser) {
       setSendResult({ ok: false, message: 'Email không hợp lệ hoặc không tìm thấy người dùng.' })
       return
@@ -227,7 +226,7 @@ export default function AdminNotifications() {
     try {
       const payload = { title: title.trim(), content: content.trim() }
       if (targetEmail.trim() && targetUser) payload.targetEmail = targetEmail.trim()
-      const res = await notificationApi.createBroadcast(payload)
+      await notificationApi.createBroadcast(payload)
       const recipientLabel = targetUser
         ? `${targetUser.firstName ? `${targetUser.firstName} ${targetUser.lastName || ''}`.trim() : targetUser.username || targetUser.email} (${targetUser.email})`
         : 'tất cả người dùng'
@@ -308,14 +307,10 @@ export default function AdminNotifications() {
     }
   }
  
-  const allIncoming = [...realtimeQueue, ...incoming]
-
   return (
     <section className="container-fluid px-2 px-md-3 px-xl-4 h-100 animate-fade-in">
       <div className="card border-0 shadow-sm h-100 d-flex flex-column">
         <div className="card-body p-3 p-md-4 d-flex flex-column">
-
-          {/* Header */}
           <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <div>
               <h2 className="h4 mb-1">

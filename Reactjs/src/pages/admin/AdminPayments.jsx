@@ -42,6 +42,7 @@ function getUserName(user) {
 }
 
 function AdminPayments() {
+  const [statusCounts, setStatusCounts] = useState({ PAID: 0, PENDING: 0, CANCELLED: 0, REFUNDED: 0 })
   const [payments, setPayments] = useState([])
   const [totalItems, setTotalItems] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
@@ -57,29 +58,59 @@ function AdminPayments() {
   const [viewItem, setViewItem] = useState(null)
   const [viewLoading, setViewLoading] = useState(false)
 
+  const fetchStatusCounts = useCallback(async (currentKeyword, currentMethod) => {
+    try {
+      const data = await getPayments({
+        page: 1,
+        limit: 1000,
+        method: currentMethod,
+        q: currentKeyword,
+        status: ''
+      })
+      const items = data?.items ?? []
+      const counts = { PAID: 0, PENDING: 0, CANCELLED: 0, REFUNDED: 0 }
+      items.forEach(p => {
+        const s = p.booking?.status
+        if (s && counts[s] !== undefined) {
+          counts[s]++
+        }
+      })
+      setStatusCounts(counts)
+    } catch (err) {
+      console.error(err)
+    }
+  }, [])
+
   const fetchPayments = useCallback(async (params = {}) => {
     setLoading(true)
     setError('')
     try {
+      const activeKeyword = params.q !== undefined ? params.q : keyword
+      const activeMethod = params.method !== undefined ? params.method : filterMethod
+      const activeStatus = params.status !== undefined ? params.status : filterStatus
+      const activePage = params.page !== undefined ? params.page : page
+
       const data = await getPayments({
-        page: params.page ?? page,
+        page: activePage,
         limit: PAGE_SIZE,
-        method: params.method ?? filterMethod,
-        status: params.status ?? filterStatus,
-        q: params.q ?? keyword,
+        method: activeMethod,
+        status: activeStatus,
+        q: activeKeyword,
       })
 
       const items = data?.items ?? []
       setPayments(items)
       setTotalItems(data?.total ?? items.length)
       setTotalPages(data?.totalPage ?? 1)
+
+      fetchStatusCounts(activeKeyword, activeMethod)
     } catch (err) {
       setError(err?.message ?? 'Không thể tải danh sách thanh toán.')
       setPayments([])
     } finally {
       setLoading(false)
     }
-  }, [page, filterMethod, filterStatus, keyword])
+  }, [page, filterMethod, filterStatus, keyword, fetchStatusCounts])
 
   useEffect(() => {
     fetchPayments()
@@ -170,7 +201,7 @@ function AdminPayments() {
           {/* Summary cards */}
           <div className="row g-3 mb-4">
             {BOOKING_STATUS_OPTIONS.map((opt) => {
-              const count = payments.filter((p) => p.booking?.status === opt.value).length
+              const count = statusCounts[opt.value] || 0
               return (
                 <div key={opt.value} className="col-6 col-md-3">
                   <div
@@ -279,8 +310,8 @@ function AdminPayments() {
                     <tr key={id}>
                       <td className="text-center text-secondary">{(page - 1) * PAGE_SIZE + idx + 1}</td>
                       <td>
-                        <div className="fw-semibold">{getUserName(user)}</div>
-                        <small className="text-secondary">{user?.email || item?.email || '-'}</small>
+                        <div className="fw-semibold">{booking?.customerName || getUserName(user)}</div>
+                        <small className="text-secondary">{booking?.customerPhone || user?.email || item?.email || '-'}</small>
                       </td>
                       <td>
                         <div className="small">{movie?.title || '-'}</div>
@@ -434,14 +465,24 @@ function AdminPayments() {
                         </div>
 
                         {/* Customer info */}
-                        {viewItem.booking.user && (
+                        {(viewItem.booking.user || viewItem.booking.customerName || viewItem.booking.customerPhone) && (
                           <div className="col-12">
                             <h6 className="fw-bold text-muted text-uppercase small mb-2">👤 Khách hàng</h6>
                             <table className="table table-bordered table-sm">
                               <tbody>
-                                <tr><th style={{ width: 160 }}>Tên</th><td>{getUserName(viewItem.booking.user)}</td></tr>
-                                <tr><th>Email</th><td>{viewItem.booking.user.email || '-'}</td></tr>
-                                <tr><th>Username</th><td>{viewItem.booking.user.username || '-'}</td></tr>
+                                {viewItem.booking.user ? (
+                                  <>
+                                    <tr><th style={{ width: 160 }}>Tên</th><td>{getUserName(viewItem.booking.user)}</td></tr>
+                                    <tr><th>Email</th><td>{viewItem.booking.user.email || '-'}</td></tr>
+                                    <tr><th>Username</th><td>{viewItem.booking.user.username || '-'}</td></tr>
+                                  </>
+                                ) : (
+                                  <>
+                                    <tr><th style={{ width: 160 }}>Tên (Tại quầy)</th><td>{viewItem.booking.customerName || 'Khách vãng lai'}</td></tr>
+                                    <tr><th>Số điện thoại</th><td>{viewItem.booking.customerPhone || '-'}</td></tr>
+                                    {viewItem.booking.customerEmail && <tr><th>Email</th><td>{viewItem.booking.customerEmail}</td></tr>}
+                                  </>
+                                )}
                               </tbody>
                             </table>
                           </div>

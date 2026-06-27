@@ -6,6 +6,7 @@ import { getServices } from '../services/service.api.js'
 import { bookingApi } from '../services/booking.api.js'
 import { paymentApi } from '../services/payment.api.js'
 import { pointApi } from '../services/point.api.js'
+import { notifyError, notifySuccess } from '../util/notify.js'
 
 import SeatSelection from '../components/booking/SeatSelection.jsx'
 import ServiceConcessions from '../components/booking/ServiceConcessions.jsx'
@@ -211,10 +212,23 @@ export default function BookingPage({ showtimeId, onNavigate }) {
 
       const isCounter = isAdmin || isStaff
 
-      if (isCounter && !counterCustomerName.trim()) {
-        setError('Vui lòng nhập Họ tên khách hàng vãng lai.')
-        setBookingLoading(false)
-        return
+      if (isCounter) {
+        if (!counterCustomerName.trim()) {
+          notifyError('Vui lòng nhập Họ tên khách hàng tại quầy.')
+          setBookingLoading(false)
+          return
+        }
+        if (!counterCustomerPhone.trim()) {
+          notifyError('Vui lòng nhập Số điện thoại khách hàng tại quầy.')
+          setBookingLoading(false)
+          return
+        }
+        const phoneRegex = /^[0-9]{10,11}$/
+        if (!phoneRegex.test(counterCustomerPhone.trim())) {
+          notifyError('Số điện thoại không hợp lệ (Phải từ 10 đến 11 chữ số).')
+          setBookingLoading(false)
+          return
+        }
       }
 
       const serviceList = Object.entries(selectedServices)
@@ -257,6 +271,22 @@ export default function BookingPage({ showtimeId, onNavigate }) {
       }
     } catch (err) {
       setError(err.message || 'Đã xảy ra lỗi kết nối với máy chủ.')
+      if (err.message && (err.message.includes('khóa giữ chỗ') || err.message.includes('đã bị khóa hoặc đã được mua'))) {
+        setStep(1)
+        try {
+          const seatsRes = await seatApi.getSeatsByShowtime(showtimeId)
+          if (seatsRes) {
+            setSeats(seatsRes)
+            setSelectedSeats((prev) =>
+              prev.filter((s) =>
+                seatsRes.some((newS) => newS._id === s._id && newS.status === 'AVAILABLE')
+              )
+            )
+          }
+        } catch (seatErr) {
+          console.error('[BookingFlow] Error refetching seats:', seatErr)
+        }
+      }
     } finally {
       setBookingLoading(false)
     }
@@ -399,7 +429,25 @@ export default function BookingPage({ showtimeId, onNavigate }) {
             bookingLoading={bookingLoading}
             isAdmin={isAdmin}
             isStaff={isStaff}
-            onShowConfirmModal={() => setShowConfirmModal(true)}
+            onShowConfirmModal={() => {
+              if (isAdmin || isStaff) {
+                if (!counterCustomerName.trim()) {
+                  notifyError('Vui lòng nhập Họ tên khách hàng tại quầy.')
+                  return
+                }
+                if (!counterCustomerPhone.trim()) {
+                  notifyError('Vui lòng nhập Số điện thoại khách hàng tại quầy.')
+                  return
+                }
+                const phoneRegex = /^[0-9]{10,11}$/
+                if (!phoneRegex.test(counterCustomerPhone.trim())) {
+                  notifyError('Số điện thoại không hợp lệ (Phải từ 10 đến 11 chữ số).')
+                  return
+                }
+              }
+              setError('')
+              setShowConfirmModal(true)
+            }}
             onNavigate={onNavigate}
           />
         </div>

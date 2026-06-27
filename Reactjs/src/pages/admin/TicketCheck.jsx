@@ -34,21 +34,27 @@ function formatTimeOnly(value) {
 
 export default function TicketCheck() {
   const [activeTab, setActiveTab] = useState('SCAN') // SCAN, SELL
-  
+
   // SCAN TAB & CAMERA SCAN STATES
   const [qrInput, setQrInput] = useState('')
   const [verifyLoading, setVerifyLoading] = useState(false)
   const [scanResult, setScanResult] = useState(null) // { success: boolean, data: any, message: string }
-  
+
   // Web Camera states
   const [isCameraOpen, setIsCameraOpen] = useState(false)
   const scannerRef = useRef(null)
-  
+
   // REAL DATABASE STAFF ACTIVITIES (BÁN VÉ TẠI QUẦY & SOÁT VÉ CỔNG)
   const [staffActivity, setStaffActivity] = useState({ bookings: [], tickets: [] })
   const [loadingActivity, setLoadingActivity] = useState(false)
   const [logSubTab, setLogSubTab] = useState('SCANS') // SCANS, SALES
-  
+
+  // HISTORY FILTER STATES
+  const [historySearch, setHistorySearch] = useState('')
+  const [historyDateFilter, setHistoryDateFilter] = useState('ALL') // TODAY, YESTERDAY, ALL
+  const [historyMovieFilter, setHistoryMovieFilter] = useState('')
+  const [imageScanning, setImageScanning] = useState(false)
+
   const qrInputRef = useRef(null)
 
   // SELL TAB STATES
@@ -189,6 +195,145 @@ export default function TicketCheck() {
     await handleVerifyQRData(qrInput)
   }
 
+  // Handle QR code scanning from local image file
+  const handleScanImageFile = async (file) => {
+    setImageScanning(true)
+    setVerifyLoading(true)
+    setScanResult(null)
+
+    let html5QrCode;
+    try {
+      html5QrCode = new Html5Qrcode('reader-file')
+      const decodedText = await html5QrCode.scanFile(file, false)
+      await handleVerifyQRData(decodedText)
+    } catch (err) {
+      console.error('Lỗi quét file ảnh QR:', err)
+      notifyError('Không thể giải mã QR từ ảnh này. Vui lòng chọn ảnh rõ nét hơn!')
+      setScanResult({
+        success: false,
+        message: 'Không thể giải mã mã QR từ ảnh được tải lên hoặc dán từ clipboard.'
+      })
+    } finally {
+      setImageScanning(false)
+      setVerifyLoading(false)
+      if (html5QrCode) {
+        try {
+          html5QrCode.clear()
+        } catch (e) { }
+      }
+    }
+  }
+
+  // Intercept paste event on text input to capture image files
+  const handlePaste = async (e) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        e.preventDefault()
+        const file = items[i].getAsFile()
+        if (file) {
+          await handleScanImageFile(file)
+        }
+        break
+      }
+    }
+  }
+
+  // Extract unique movies from history logs
+  const uniqueHistoryMovies = useMemo(() => {
+    const map = {}
+    if (logSubTab === 'SCANS') {
+      ; (staffActivity.tickets || []).forEach(ticket => {
+        const title = ticket.booking?.showtime?.movie?.title
+        const id = ticket.booking?.showtime?.movie?._id || ticket.booking?.showtime?.movie?.id
+        if (title && id) map[id] = title
+      })
+    } else {
+      ; (staffActivity.bookings || []).forEach(booking => {
+        const title = booking.showtime?.movie?.title
+        const id = booking.showtime?.movie?._id || booking.showtime?.movie?.id
+        if (title && id) map[id] = title
+      })
+    }
+    return Object.entries(map).map(([id, title]) => ({ id, title }))
+  }, [staffActivity, logSubTab])
+
+  // Filter scanned tickets history
+  const filteredTickets = useMemo(() => {
+    let list = staffActivity.tickets || []
+
+    if (historySearch.trim()) {
+      const q = historySearch.toLowerCase().trim()
+      list = list.filter(ticket => {
+        const movieTitle = (ticket.booking?.showtime?.movie?.title || '').toLowerCase()
+        const buyerName = (ticket.booking?.user?.name || ticket.booking?.customerName || '').toLowerCase()
+        const buyerPhone = (ticket.booking?.user?.phone || ticket.booking?.customerPhone || '').toLowerCase()
+        const ticketId = (ticket._id || '').toLowerCase()
+        return movieTitle.includes(q) || buyerName.includes(q) || buyerPhone.includes(q) || ticketId.includes(q)
+      })
+    }
+
+    const now = new Date()
+    const todayStr = now.toDateString()
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayStr = yesterday.toDateString()
+
+    if (historyDateFilter === 'TODAY') {
+      list = list.filter(t => new Date(t.checkedInAt).toDateString() === todayStr)
+    } else if (historyDateFilter === 'YESTERDAY') {
+      list = list.filter(t => new Date(t.checkedInAt).toDateString() === yesterdayStr)
+    }
+
+    if (historyMovieFilter) {
+      list = list.filter(t => {
+        const mvId = t.booking?.showtime?.movie?._id || t.booking?.showtime?.movie?.id
+        return mvId === historyMovieFilter
+      })
+    }
+
+    return list
+  }, [staffActivity.tickets, historySearch, historyDateFilter, historyMovieFilter])
+
+  // Filter offline sales bookings history
+  const filteredBookings = useMemo(() => {
+    let list = staffActivity.bookings || []
+
+    if (historySearch.trim()) {
+      const q = historySearch.toLowerCase().trim()
+      list = list.filter(booking => {
+        const movieTitle = (booking.showtime?.movie?.title || '').toLowerCase()
+        const buyerName = (booking.user?.name || booking.customerName || '').toLowerCase()
+        const buyerPhone = (booking.user?.phone || booking.customerPhone || '').toLowerCase()
+        const bookingId = (booking._id || '').toLowerCase()
+        return movieTitle.includes(q) || buyerName.includes(q) || buyerPhone.includes(q) || bookingId.includes(q)
+      })
+    }
+
+    const now = new Date()
+    const todayStr = now.toDateString()
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayStr = yesterday.toDateString()
+
+    if (historyDateFilter === 'TODAY') {
+      list = list.filter(b => new Date(b.createdAt).toDateString() === todayStr)
+    } else if (historyDateFilter === 'YESTERDAY') {
+      list = list.filter(b => new Date(b.createdAt).toDateString() === yesterdayStr)
+    }
+
+    if (historyMovieFilter) {
+      list = list.filter(b => {
+        const mvId = b.showtime?.movie?._id || b.showtime?.movie?.id
+        return mvId === historyMovieFilter
+      })
+    }
+
+    return list
+  }, [staffActivity.bookings, historySearch, historyDateFilter, historyMovieFilter])
+
   // Fetch showtimes for Counter Sales Tab
   const fetchShowtimeData = async () => {
     try {
@@ -197,14 +342,14 @@ export default function TicketCheck() {
         showtimeService.getAll({ limit: 1000 }),
         getMovies({ limit: 1000 })
       ])
-      
+
       const stItems = stRes?.items || stRes?.data || (Array.isArray(stRes) ? stRes : [])
       const mvItems = mvRes?.currentItem || mvRes?.currentItems || mvRes?.movies || mvRes?.data || (Array.isArray(mvRes) ? mvRes : [])
-      
+
       // Chỉ lấy suất chiếu từ bây giờ trở đi (loại bỏ suất chiếu đã kết thúc)
       const now = Date.now()
       const validShowtimes = stItems.filter(st => new Date(st.startTime).getTime() >= now)
-      
+
       setShowtimes(validShowtimes)
       setMovies(mvItems)
     } catch (err) {
@@ -242,7 +387,7 @@ export default function TicketCheck() {
   // Filter showtimes grouped by movie
   const filteredShowtimesGrouped = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
-    
+
     const grouped = {}
     showtimes.forEach(st => {
       const movie = st.movie || {}
@@ -267,30 +412,30 @@ export default function TicketCheck() {
         const audMatch = st.auditorium?.name?.toLowerCase().includes(query)
         if (!titleMatch && !audMatch) return
       }
-      
+
       if (!grouped[mvId]) {
         grouped[mvId] = { movie, items: [] }
       }
       grouped[mvId].items.push(st)
     })
-    
+
     return Object.values(grouped).sort((a, b) => a.movie.title.localeCompare(b.movie.title))
   }, [showtimes, searchQuery, filterAuditorium, filterTodayOnly, todayStart, todayEnd])
 
   return (
     <section className="container-fluid px-2 px-md-3 px-xl-4 h-100 flex-grow-1 d-flex flex-column">
-      
+
       {/* Tab Navigation header */}
       <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 border-bottom pb-3">
         <div>
           <h2 className="h4 mb-1 text-dark fw-black">🎟️ HỆ THỐNG SOÁT VÉ & QUẦY VÉ</h2>
           <p className="text-secondary mb-0 small">Bảng điều khiển nghiệp vụ cổng vào rạp và đặt vé CASH trực tiếp cho Nhân viên</p>
         </div>
-        
+
         {/* Toggle tabs */}
         <div className="btn-group shadow-sm" role="group">
-          <button 
-            type="button" 
+          <button
+            type="button"
             className={`btn px-4 fw-bold ${activeTab === 'SCAN' ? 'btn-primary' : 'btn-outline-primary bg-white text-primary'}`}
             onClick={() => {
               setActiveTab('SCAN')
@@ -299,8 +444,8 @@ export default function TicketCheck() {
           >
             🎟️ Soát Vé Cổng Vào
           </button>
-          <button 
-            type="button" 
+          <button
+            type="button"
             className={`btn px-4 fw-bold ${activeTab === 'SELL' ? 'btn-primary' : 'btn-outline-primary bg-white text-primary'}`}
             onClick={() => {
               setActiveTab('SELL')
@@ -322,36 +467,34 @@ export default function TicketCheck() {
               100% { top: 5%; }
             }
           `}</style>
-          
+
           {/* LEFT PANEL: GATE CONTROLS */}
           <div className="col-12 col-lg-6 d-flex flex-column">
             <div className="card border-0 shadow-sm rounded-4 p-4 mb-4 flex-grow-1 bg-white">
               <h5 className="fw-bold mb-3 border-bottom pb-2">📡 ĐỌC MÃ QR CODE VÉ</h5>
-              <p className="text-muted small mb-4">
-                Nhân viên soát cổng chọn phương thức quét: Mở **Camera thiết bị** để quét quét nhanh qua webcam, hoặc sử dụng **Máy Quét QR Cầm Tay** và click vào ô dưới đây để nhận mã tự động.
-              </p>
+              <div id="reader-file" style={{ position: 'absolute', width: 0, height: 0, opacity: 0, overflow: 'hidden' }} />
 
               {/* Web Camera Scanning overlay box */}
               {isCameraOpen ? (
                 <div className="mb-4 bg-black rounded-4 overflow-hidden position-relative border border-secondary border-opacity-30 shadow-lg" style={{ minHeight: '300px' }}>
                   <div id="reader" className="w-100 h-100" style={{ backgroundColor: '#000' }} />
-                  
+
                   {/* Laser effect line */}
-                  <div 
-                    className="position-absolute start-0 end-0 bg-danger opacity-75" 
-                    style={{ 
-                      height: '3px', 
+                  <div
+                    className="position-absolute start-0 end-0 bg-danger opacity-75"
+                    style={{
+                      height: '3px',
                       boxShadow: '0 0 10px #dc3545',
                       animation: 'scanLine 3s infinite linear',
                       zIndex: 2,
                       top: '10%'
-                    }} 
+                    }}
                   />
-                  
+
                   <div className="position-absolute bottom-0 start-0 end-0 bg-black bg-opacity-75 p-3 text-center text-white small d-flex justify-content-between align-items-center" style={{ zIndex: 3 }}>
                     <span className="fw-semibold">🎥 Camera đang hoạt động...</span>
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       className="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
                       onClick={stopCamera}
                     >
@@ -370,7 +513,7 @@ export default function TicketCheck() {
                   </button>
                 </div>
               )}
-              
+
               <form onSubmit={handleVerifySubmit} className="mb-4">
                 <div className="input-group input-group-lg shadow-sm rounded-3 overflow-hidden border">
                   <span className="input-group-text bg-light text-primary border-0 fs-4">⚡</span>
@@ -378,14 +521,37 @@ export default function TicketCheck() {
                     ref={qrInputRef}
                     type="text"
                     className="form-control border-0 bg-light fs-6 text-dark"
-                    placeholder="Máy cầm tay: Quét mã QR hoặc Dán mã vé..."
+                    placeholder="Quét QR, dán mã, hoặc dán trực tiếp file ảnh..."
                     value={qrInput}
                     onChange={(e) => setQrInput(e.target.value)}
+                    onPaste={handlePaste}
                     disabled={verifyLoading || isCameraOpen}
                     autoComplete="off"
                   />
-                  <button 
-                    type="submit" 
+                  <input
+                    type="file"
+                    id="qr-file-input"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (file) {
+                        await handleScanImageFile(file)
+                      }
+                      e.target.value = '' // reset
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-light px-3 border-0 bg-light text-secondary d-flex align-items-center justify-content-center"
+                    onClick={() => document.getElementById('qr-file-input').click()}
+                    title="Tải ảnh QR lên"
+                    disabled={verifyLoading || isCameraOpen}
+                  >
+                    🖼️ Tải ảnh
+                  </button>
+                  <button
+                    type="submit"
                     className="btn btn-primary px-4 fw-bold d-flex align-items-center gap-2"
                     disabled={verifyLoading || !qrInput.trim() || isCameraOpen}
                   >
@@ -395,6 +561,9 @@ export default function TicketCheck() {
                       'SOÁT VÉ'
                     )}
                   </button>
+                </div>
+                <div className="form-text text-muted mt-2 small">
+                  💡 <strong>Mẹo:</strong> Nếu máy quét hỏng, bạn có thể <strong>chụp ảnh QR</strong> rồi nhấn <strong>Ctrl+V</strong> vào ô nhập liệu để quét tự động.
                 </div>
               </form>
 
@@ -458,9 +627,9 @@ export default function TicketCheck() {
                       <span className="fs-1 d-block mb-3">⚠️</span>
                       <h4 className="fw-black text-danger text-uppercase mb-2">VÉ KHÔNG HỢP LỆ</h4>
                       <p className="fs-5 text-dark mb-4 px-3">{scanResult.message}</p>
-                      
-                      <button 
-                        type="button" 
+
+                      <button
+                        type="button"
                         className="btn btn-outline-danger fw-bold rounded-pill px-4 btn-sm"
                         onClick={() => setScanResult(null)}
                       >
@@ -478,11 +647,11 @@ export default function TicketCheck() {
           <div className="col-12 col-lg-6 d-flex flex-column">
             <div className="card border-0 shadow-sm rounded-4 p-4 flex-grow-1 bg-white d-flex flex-column" style={{ maxHeight: '680px' }}>
               <div className="d-flex flex-column mb-3 border-bottom pb-2">
-                <h5 className="fw-bold mb-2">📜 HOẠT ĐỘNG CỦA TÔI (DATABASE LOGS)</h5>
+                <h5 className="fw-bold mb-2">📜 HOẠT ĐỘNG CỦA TÔI </h5>
                 <p className="text-secondary small mb-3">Trang hiển thị lịch sử đặt vé và soát vé do chính bạn thực hiện thực tế trên hệ thống</p>
-                
+
                 {/* Log type sub-tabs toggle */}
-                <ul className="nav nav-pills nav-fill bg-light p-1 rounded-3">
+                <ul className="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-3">
                   <li className="nav-item">
                     <button
                       type="button"
@@ -490,7 +659,7 @@ export default function TicketCheck() {
                       style={{ fontSize: '0.78rem' }}
                       onClick={() => setLogSubTab('SCANS')}
                     >
-                      🎟️ Đã Soát Cổng ({staffActivity.tickets?.length || 0})
+                      🎟️ Đã Soát Cổng ({filteredTickets.length})
                     </button>
                   </li>
                   <li className="nav-item">
@@ -500,10 +669,49 @@ export default function TicketCheck() {
                       style={{ fontSize: '0.78rem' }}
                       onClick={() => setLogSubTab('SALES')}
                     >
-                      🏢 Đã Bán Tại Quầy ({staffActivity.bookings?.length || 0})
+                      🏢 Đã Bán Tại Quầy ({filteredBookings.length})
                     </button>
                   </li>
                 </ul>
+
+                {/* History Filter inputs */}
+                <div className="row g-2 mb-3 bg-light p-2 rounded-3 border align-items-center">
+                  {/* Search filter */}
+                  <div className="col-12 col-md-6">
+                    <input
+                      type="text"
+                      className="form-control form-control-sm text-dark bg-white border"
+                      placeholder="Tìm kiếm: Tên, SDT, Mã vé/đơn..."
+                      value={historySearch}
+                      onChange={(e) => setHistorySearch(e.target.value)}
+                    />
+                  </div>
+                  {/* Date filter */}
+                  <div className="col-6 col-md-3">
+                    <select
+                      className="form-select form-select-sm text-dark bg-white border"
+                      value={historyDateFilter}
+                      onChange={(e) => setHistoryDateFilter(e.target.value)}
+                    >
+                      <option value="ALL">Tất cả ngày</option>
+                      <option value="TODAY">Hôm nay</option>
+                      <option value="YESTERDAY">Hôm qua</option>
+                    </select>
+                  </div>
+                  {/* Movie filter */}
+                  <div className="col-6 col-md-3">
+                    <select
+                      className="form-select form-select-sm text-dark bg-white border"
+                      value={historyMovieFilter}
+                      onChange={(e) => setHistoryMovieFilter(e.target.value)}
+                    >
+                      <option value="">Tất cả phim</option>
+                      {uniqueHistoryMovies.map(m => (
+                        <option key={m.id} value={m.id}>{m.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
 
               {loadingActivity ? (
@@ -513,9 +721,9 @@ export default function TicketCheck() {
                 </div>
               ) : logSubTab === 'SCANS' ? (
                 /* Sub tab 1: SCANNED TICKETS LOGS */
-                (!staffActivity.tickets || staffActivity.tickets.length === 0) ? (
+                (filteredTickets.length === 0) ? (
                   <div className="flex-grow-1 d-flex align-items-center justify-content-center text-muted">
-                    <p className="mb-0 italic small">Bạn chưa thực hiện quét soát vé nào trên hệ thống.</p>
+                    <p className="mb-0 italic small">Không tìm thấy bản ghi soát vé nào khớp bộ lọc.</p>
                   </div>
                 ) : (
                   <div className="table-responsive flex-grow-1 overflow-auto pe-1">
@@ -529,9 +737,11 @@ export default function TicketCheck() {
                         </tr>
                       </thead>
                       <tbody>
-                        {staffActivity.tickets.map((ticket) => {
+                        {filteredTickets.map((ticket) => {
                           const movieTitle = ticket.booking?.showtime?.movie?.title || 'N/A';
-                          const buyerName = ticket.booking?.user?.name || ticket.booking?.customerName || 'Khách vãng lai';
+                          const buyerName = ticket.booking?.user
+                            ? `${ticket.booking.user.firstName || ''} ${ticket.booking.user.lastName || ''}`.trim() || ticket.booking.user.email
+                            : ticket.booking?.customerName || 'Khách vãng lai';
                           return (
                             <tr key={ticket._id}>
                               <td>
@@ -557,9 +767,9 @@ export default function TicketCheck() {
                 )
               ) : (
                 /* Sub tab 2: CREATED COUNTER BOOKINGS LOGS */
-                (!staffActivity.bookings || staffActivity.bookings.length === 0) ? (
+                (filteredBookings.length === 0) ? (
                   <div className="flex-grow-1 d-flex align-items-center justify-content-center text-muted">
-                    <p className="mb-0 italic small">Bạn chưa lập đơn bán vé tại quầy nào trên hệ thống.</p>
+                    <p className="mb-0 italic small">Không tìm thấy đơn bán vé tại quầy nào khớp bộ lọc.</p>
                   </div>
                 ) : (
                   <div className="table-responsive flex-grow-1 overflow-auto pe-1">
@@ -574,10 +784,12 @@ export default function TicketCheck() {
                         </tr>
                       </thead>
                       <tbody>
-                        {staffActivity.bookings.map((booking) => {
+                        {filteredBookings.map((booking) => {
                           const movieTitle = booking.showtime?.movie?.title || 'N/A';
                           const seatList = booking.tickets?.map(t => t.seat?.name).filter(Boolean).join(', ') || 'N/A';
-                          const custName = booking.user?.name || booking.customerName || 'Khách vãng lai';
+                          const custName = booking.user
+                            ? `${booking.user.firstName || ''} ${booking.user.lastName || ''}`.trim() || booking.user.email
+                            : booking.customerName || 'Khách vãng lai';
                           return (
                             <tr key={booking._id}>
                               <td>
@@ -758,7 +970,7 @@ export default function TicketCheck() {
                                     ⌛ {mv.durationMinutes} phút
                                   </span>
                                 )}
-                                {mv.genres?.slice(0,2).map((g, i) => (
+                                {mv.genres?.slice(0, 2).map((g, i) => (
                                   <span key={i} className="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" style={{ fontSize: '0.68rem' }}>
                                     {g?.name || g}
                                   </span>
@@ -846,24 +1058,24 @@ export default function TicketCheck() {
 
       {/* OVERLAY MODAL CONTAINING THE FULL INLINE COUNTER BOOKING FLOW (Reuses BookingPage!) */}
       {selectedShowtimeId && (
-        <div 
+        <div
           className="position-fixed top-0 start-0 end-0 bottom-0 d-flex align-items-center justify-content-center"
-          style={{ 
-            backgroundColor: 'rgba(0,0,0,0.82)', 
+          style={{
+            backgroundColor: 'rgba(0,0,0,0.82)',
             backdropFilter: 'blur(8px)',
-            zIndex: 1055 
+            zIndex: 1055
           }}
         >
           <div className="bg-dark rounded-4 shadow-2xl w-100 mx-3" style={{ maxWidth: '1200px', height: '90vh', overflow: 'hidden' }}>
-            
+
             {/* Modal Header bar */}
             <div className="bg-black text-light p-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-30">
               <div className="d-flex align-items-center gap-2">
                 <span className="badge bg-success text-white py-1.5 px-3 rounded-pill fw-bold">QUẦY BÁN VÉ TRỰC TIẾP (CASH)</span>
                 <span className="small text-white-50">Lựa chọn ghế và bắp nước tại chỗ cho khách</span>
               </div>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn btn-sm btn-outline-light rounded-pill px-3 fw-bold"
                 onClick={() => setSelectedShowtimeId(null)}
               >
@@ -873,8 +1085,8 @@ export default function TicketCheck() {
 
             {/* Modal Body containing BookingPage */}
             <div className="w-100 overflow-auto" style={{ height: 'calc(90vh - 66px)' }}>
-              <BookingPage 
-                showtimeId={selectedShowtimeId} 
+              <BookingPage
+                showtimeId={selectedShowtimeId}
                 onNavigate={(url) => {
                   setSelectedShowtimeId(null)
                   // Handle navigation inside counter flow: If it points to payment simulator, open it

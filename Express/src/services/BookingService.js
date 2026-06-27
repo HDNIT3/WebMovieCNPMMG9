@@ -28,6 +28,19 @@ const BookingService = {
     const isStaffOrAdmin = userRole === 'STAFF' || userRole === 'ADMIN';
     const actualSource = (isStaffOrAdmin && bookingSource === 'COUNTER') ? 'COUNTER' : 'ONLINE';
 
+    if (actualSource === 'COUNTER') {
+      if (!customerName || !customerName.trim()) {
+        throwError('Họ tên khách hàng tại quầy không được trống.');
+      }
+      if (!customerPhone || !customerPhone.trim()) {
+        throwError('Số điện thoại khách hàng tại quầy không được trống.');
+      }
+      const phoneRegex = /^[0-9]{10,11}$/;
+      if (!phoneRegex.test(customerPhone.trim())) {
+        throwError('Số điện thoại khách hàng tại quầy không hợp lệ (Phải từ 10 đến 11 chữ số).');
+      }
+    }
+
     if (!showtimeId || !seatIds || seatIds.length === 0) {
       throwError('Suất chiếu và danh sách ghế không được trống.');
     }
@@ -46,9 +59,10 @@ const BookingService = {
         { status: 'CHECKED_IN' },
         { status: 'LOCKED', createdAt: { $gt: tenMinutesAgo } }
       ]
-    });
+    }).populate('seat');
     if (conflictedTickets.length > 0) {
-      throwError('Một số ghế bạn chọn đã bị khóa hoặc đã được mua bởi người khác. Vui lòng chọn ghế khác!');
+      const conflictedSeatNames = conflictedTickets.map(t => t.seat?.name).filter(Boolean).join(', ');
+      throwError(`Ghế ${conflictedSeatNames} đã được khóa giữ chỗ bởi người dùng khác. Vui lòng chọn ghế khác.`);
     }
 
     // Seats and ticket price calculation
@@ -451,7 +465,7 @@ const BookingService = {
       .populate({ path: 'tickets', populate: { path: 'seat', populate: { path: 'seatType' } } })
       .populate({ path: 'bookingExtras', populate: { path: 'service' } })
       .populate('payment')
-      .populate('user', 'username name email');
+      .populate('user', 'username firstName lastName email');
     if (!booking) throwError('Không tìm thấy đơn hàng.');
     return booking;
   },
@@ -470,7 +484,7 @@ const BookingService = {
   async getAllBookings() {
     const bookings = await Booking.find()
       .sort({ createdAt: -1 })
-      .populate('user', 'name email')
+      .populate('user', 'firstName lastName email')
       .populate({ path: 'showtime', populate: [{ path: 'movie' }, { path: 'auditorium' }] });
     return bookings;
   },
@@ -507,7 +521,7 @@ const BookingService = {
     }
 
     const booking = await Booking.findById(actualBookingId)
-      .populate('user', 'name email')
+      .populate('user', 'firstName lastName email')
       .populate({ path: 'showtime', populate: { path: 'movie' } });
     if (!booking) throwError('Không tìm thấy đơn đặt vé tương ứng.');
     if (booking.status === 'REFUNDED') throwError('Đơn hàng này đã hoàn tiền (REFUNDED). Vé không còn hiệu lực.');
@@ -537,8 +551,8 @@ const BookingService = {
       },
       booking: {
         id: booking._id,
-        buyerName: booking.user?.name || 'Khách vãng lai',
-        buyerEmail: booking.user?.email || 'N/A',
+        buyerName: booking.user ? `${booking.user.firstName || ''} ${booking.user.lastName || ''}`.trim() : (booking.customerName || 'Khách vãng lai'),
+        buyerEmail: booking.user?.email || booking.customerEmail || 'N/A',
         movieTitle: booking.showtime?.movie?.title,
         startTime: booking.showtime?.startTime
       }
@@ -554,7 +568,7 @@ const BookingService = {
       .populate({ path: 'tickets', populate: { path: 'seat' } })
       .populate({ path: 'bookingExtras', populate: { path: 'service' } })
       .populate('payment')
-      .populate('user', 'name email');
+      .populate('user', 'firstName lastName email');
 
     const tickets = await Ticket.find({ checkedInBy: staffId, status: 'CHECKED_IN' })
       .sort({ checkedInAt: -1 })
@@ -562,7 +576,7 @@ const BookingService = {
       .populate({
         path: 'booking',
         populate: [
-          { path: 'user', select: 'name email' },
+          { path: 'user', select: 'firstName lastName email' },
           { path: 'showtime', populate: { path: 'movie' } }
         ]
       });
