@@ -39,6 +39,11 @@ const toGenres = (value) => {
     return [];
 };
 
+const isValidUrl = (url) => {
+    if (!url) return true;
+    return url.startsWith('http://') || url.startsWith('https://');
+};
+
 class UpdateMovieRequestDto {
     constructor(body = {}) {
         this.title = typeof body.title === 'string' ? body.title.trim() : undefined;
@@ -92,10 +97,14 @@ class UpdateMovieRequestDto {
 
         if (typeof this.posterUrl !== 'undefined' && this.posterUrl.length > 500) {
             errors.push({ field: 'posterUrl', message: 'Poster URL không được vượt quá 500 ký tự.' });
+        } else if (typeof this.posterUrl !== 'undefined' && this.posterUrl && !isValidUrl(this.posterUrl)) {
+            errors.push({ field: 'posterUrl', message: 'URL poster không hợp lệ. Vui lòng dùng link bắt đầu bằng http/https.' });
         }
 
         if (typeof this.trailerUrl !== 'undefined' && this.trailerUrl.length > 500) {
             errors.push({ field: 'trailerUrl', message: 'Trailer URL không được vượt quá 500 ký tự.' });
+        } else if (typeof this.trailerUrl !== 'undefined' && this.trailerUrl && !isValidUrl(this.trailerUrl)) {
+            errors.push({ field: 'trailerUrl', message: 'URL trailer không hợp lệ. Vui lòng dùng link bắt đầu bằng http/https.' });
         }
 
         if (typeof this.ageRating !== 'undefined') {
@@ -108,6 +117,12 @@ class UpdateMovieRequestDto {
 
         if (typeof this.status !== 'undefined' && !VALID_STATUSES.includes(this.status)) {
             errors.push({ field: 'status', message: 'Trạng thái phim phải là COMING_SOON, NOW_SHOWING hoặc STOPPED.' });
+        }
+
+        if (typeof this.genres !== 'undefined') {
+            if (!this.genres || this.genres.length === 0) {
+                errors.push({ field: 'genres', message: 'Vui lòng chọn ít nhất một thể loại phim.' });
+            }
         }
 
         return errors;

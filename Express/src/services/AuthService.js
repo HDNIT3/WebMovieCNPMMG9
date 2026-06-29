@@ -172,9 +172,31 @@ const AuthService = {
     resetPassword: async (dto) => {
         const { email, otp, newPassword } = dto;
 
+        const lockoutKey = `otp:reset:lockout:${email}`;
+        const isLocked = await redisClient.get(lockoutKey);
+        if (isLocked) {
+            const err = new Error('Bạn đã nhập sai quá số lần quy định, Vui lòng đợi ít phút');
+            err.statusCode = 429;
+            throw err;
+        }
+
         const isValid = await OtpService.verifyReset(email, otp);
         if (!isValid) {
-            const err = new Error('OTP không hợp lệ hoặc đã hết hạn.');
+            const failedKey = `otp:reset:failed:${email}`;
+            const attempts = await redisClient.incr(failedKey);
+            if (attempts === 1) {
+                await redisClient.expire(failedKey, 600);
+            }
+
+            if (attempts >= 5) {
+                await redisClient.set(lockoutKey, '1', { EX: 120 });
+                await redisClient.del(failedKey);
+                const err = new Error('Bạn đã nhập sai quá số lần quy định, Vui lòng đợi ít phút');
+                err.statusCode = 429;
+                throw err;
+            }
+
+            const err = new Error(`OTP không hợp lệ hoặc đã hết hạn. Bạn còn ${5 - attempts} lần thử.`);
             err.statusCode = 400;
             throw err;
         }
@@ -189,6 +211,10 @@ const AuthService = {
         const hashedPassword = await bcrypt.hash(newPassword, 12);
         await User.updateOne({ _id: existingUser._id }, { password: hashedPassword });
         await OtpService.deleteReset(email);
+
+        const failedKey = `otp:reset:failed:${email}`;
+        await redisClient.del(failedKey);
+        await redisClient.del(lockoutKey);
     },
 
     googleLogin: async (dto) => {
