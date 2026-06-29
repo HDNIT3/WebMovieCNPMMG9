@@ -16,9 +16,10 @@ const UpdateServiceRequestDto = require('../dtos/request/UpdateServiceRequestDto
 const GoogleLoginRequestDto = require('../dtos/request/GoogleLoginRequestDto');
 
 const validationError = (res, errors) => {
+    const firstErrorMessage = errors && errors[0] ? errors[0].message : 'Dữ liệu đầu vào không hợp lệ.';
     return res.status(400).json({
         success: false,
-        message: 'Dữ liệu đầu vào không hợp lệ.',
+        message: firstErrorMessage,
         errors
     });
 };
