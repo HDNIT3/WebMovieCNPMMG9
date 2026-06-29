@@ -35,12 +35,7 @@ function isValidHttpUrl(value) {
 
   if (!raw) return true
 
-  try {
-    const parsed = new URL(raw)
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
-  } catch {
-    return false
-  }
+  return raw.startsWith('http://') || raw.startsWith('https://')
 }
 
 function toYoutubeEmbedUrl(value) {
@@ -271,17 +266,33 @@ function AdminMovies() {
     })
   }
 
+  const checkUrlFields = () => {
+    if (form.posterUrl && !isValidHttpUrl(form.posterUrl)) {
+      setFormError('URL poster không hợp lệ. Vui lòng dùng link bắt đầu bằng http/https.')
+      return false
+    }
+    if (form.trailerUrl && !isValidHttpUrl(form.trailerUrl)) {
+      setFormError('URL trailer không hợp lệ. Vui lòng dùng link bắt đầu bằng http/https.')
+      return false
+    }
+    setFormError('')
+    return true
+  }
+
+  const handleUrlBlur = () => {
+    checkUrlFields()
+  }
+
   const handleSave = async (e) => {
     e.preventDefault()
     setFormError('')
 
-    if (!isValidHttpUrl(form.posterUrl)) {
-      setFormError('URL poster không hợp lệ. Vui lòng dùng link bắt đầu bằng http/https.')
+    if (!form.genreIds || form.genreIds.length === 0) {
+      setFormError('Vui lòng chọn ít nhất một thể loại phim.')
       return
     }
 
-    if (!isValidHttpUrl(form.trailerUrl)) {
-      setFormError('URL trailer không hợp lệ. Vui lòng dùng link bắt đầu bằng http/https.')
+    if (!checkUrlFields()) {
       return
     }
 
@@ -747,6 +758,7 @@ function AdminMovies() {
                           setForm((prev) => ({ ...prev, posterUrl: url }))
                           setPosterPreviewFailed(false)
                         }}
+                        onBlur={handleUrlBlur}
                         placeholder="https://..."
                         previewHeight={160}
                       />
@@ -757,6 +769,7 @@ function AdminMovies() {
                         className="form-control"
                         value={form.trailerUrl}
                         onChange={handleInput('trailerUrl')}
+                        onBlur={handleUrlBlur}
                         placeholder="https://youtube.com/..."
                       />
                     </div>

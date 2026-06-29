@@ -16,6 +16,7 @@ import {
 } from '../../services/statistics.api.js'
 import { useAuth } from '../../components/context/auth.context.jsx'
 import { bookingApi } from '../../services/booking.api.js'
+import { exportToExcel } from '../../util/export.js'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, Title, Tooltip, Legend, Filler)
 
@@ -632,6 +633,18 @@ export default function AdminStatistics() {
       ],
     }
 
+    const handleExportUsersExcel = () => {
+      const headers = ['STT', 'Kỳ', 'Đăng ký mới', 'Đăng nhập']
+      const rows = merged.map((r, i) => [
+        i + 1,
+        r.label,
+        r.newUsers,
+        r.loginCount
+      ])
+      rows.push(['Tổng', '', usrData?.totalNewUsers || 0, usrData?.totalLogins || 0])
+      exportToExcel(`Bao_cao_nguoi_dung_${usrPeriod}_${usrFrom}_to_${usrTo}`, headers, rows)
+    }
+
     return (
       <>
         <div className="st-kpi-grid">
@@ -650,7 +663,21 @@ export default function AdminStatistics() {
             </div>
           )}
         </Card>
-        <Card title="Bảng chi tiết" icon="📋">
+        <Card 
+          title="Bảng chi tiết" 
+          icon="📋"
+          action={
+            merged.length > 0 && !usrLoading && (
+              <button 
+                type="button" 
+                className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                onClick={handleExportUsersExcel}
+              >
+                📊 Xuất Excel
+              </button>
+            )
+          }
+        >
           {usrLoading ? <Spinner /> : merged.length === 0 ? <Empty /> : (
             <div className="st-table-wrap">
               <table className="st-table">
@@ -687,6 +714,18 @@ export default function AdminStatistics() {
       const p = [['rgba(245,158,11,0.2)', 'rgba(245,158,11,1)'], ['rgba(100,116,139,0.2)', 'rgba(100,116,139,1)'], ['rgba(180,83,9,0.15)', 'rgba(180,83,9,1)']]
       return (i < 3 ? p[i] : ['rgba(99,102,241,0.15)', 'rgba(99,102,241,1)'])[alpha ? 0 : 1]
     }
+    const handleExportFavoriteExcel = () => {
+      const headers = ['Hạng', 'Tên phim', 'Trạng thái', 'Lượt yêu thích', 'Điểm đánh giá TB', 'Số lượt đánh giá']
+      const rows = items.map((m, i) => [
+        i + 1,
+        m.title,
+        m.status === 'NOW_SHOWING' ? 'Đang chiếu' : m.status === 'COMING_SOON' ? 'Sắp chiếu' : 'Ngừng chiếu',
+        m.favoriteCount,
+        m.avgRating || 0,
+        m.reviewCount || 0
+      ])
+      exportToExcel(`Top_${favLimit}_phim_yeu_thich`, headers, rows)
+    }
     return (
       <>
         <Card title={`Top ${favLimit} phim được yêu thích nhất`} icon="❤️" action={<LimitPills value={favLimit} onChange={setFavLimit} />}>
@@ -702,7 +741,21 @@ export default function AdminStatistics() {
             </div>
           )}
         </Card>
-        <Card title="Bảng xếp hạng" icon="📋">
+        <Card 
+          title="Bảng xếp hạng" 
+          icon="📋"
+          action={
+            items.length > 0 && !favLoading && (
+              <button 
+                type="button" 
+                className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                onClick={handleExportFavoriteExcel}
+              >
+                📊 Xuất Excel
+              </button>
+            )
+          }
+        >
           {favLoading ? <Spinner /> : items.length === 0 ? <Empty msg="Chưa có dữ liệu." /> : (
             <MovieTable items={items} valueKey="favoriteCount" valueLabel="Yêu thích" valueFmt={(v) => `♥ ${fmt(v)}`} />
           )}
@@ -717,6 +770,18 @@ export default function AdminStatistics() {
     const getRankColor = (i, alpha) => {
       const p = [['rgba(245,158,11,0.2)', 'rgba(245,158,11,1)'], ['rgba(100,116,139,0.2)', 'rgba(100,116,139,1)'], ['rgba(180,83,9,0.15)', 'rgba(180,83,9,1)']]
       return (i < 3 ? p[i] : ['rgba(99,102,241,0.15)', 'rgba(99,102,241,1)'])[alpha ? 0 : 1]
+    }
+    const handleExportTopTicketsExcel = () => {
+      const headers = ['Hạng', 'Tên phim', 'Trạng thái', 'Số vé bán', 'Doanh thu', 'Điểm đánh giá TB']
+      const rows = items.map((m, i) => [
+        i + 1,
+        m.title,
+        m.status === 'NOW_SHOWING' ? 'Đang chiếu' : m.status === 'COMING_SOON' ? 'Sắp chiếu' : 'Ngừng chiếu',
+        m.ticketCount,
+        m.totalRevenue || 0,
+        m.avgRating || 0
+      ])
+      exportToExcel(`Top_${tikLimit}_phim_ban_ve`, headers, rows)
     }
     return (
       <>
@@ -733,7 +798,21 @@ export default function AdminStatistics() {
             </div>
           )}
         </Card>
-        <Card title="Bảng xếp hạng" icon="📋">
+        <Card 
+          title="Bảng xếp hạng" 
+          icon="📋"
+          action={
+            items.length > 0 && !tikLoading && (
+              <button 
+                type="button" 
+                className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                onClick={handleExportTopTicketsExcel}
+              >
+                📊 Xuất Excel
+              </button>
+            )
+          }
+        >
           {tikLoading ? <Spinner /> : items.length === 0 ? <Empty msg="Chưa có dữ liệu." /> : (
             <div className="st-table-wrap">
               <table className="st-table">
@@ -783,6 +862,44 @@ export default function AdminStatistics() {
     const todayStr = new Date().toISOString().slice(0, 10)
     const todayTickets = staffData.tickets?.filter(t => t.checkedInAt?.slice(0, 10) === todayStr).length || 0
     const todayBookings = staffData.bookings?.filter(b => b.createdAt?.slice(0, 10) === todayStr).length || 0
+
+    const handleExportStaffScansExcel = () => {
+      const headers = ['STT', 'Ghế', 'Phim', 'Khách hàng', 'Thời gian soát']
+      const rows = filteredTickets.map((t, idx) => {
+        const movieTitle = t.booking?.showtime?.movie?.title || 'N/A';
+        const buyerName = t.booking?.user 
+          ? `${t.booking.user.firstName || ''} ${t.booking.user.lastName || ''}`.trim() || t.booking.user.email
+          : t.booking?.customerName || 'Khách vãng lai';
+        return [
+          idx + 1,
+          t.seat?.name || 'N/A',
+          movieTitle,
+          buyerName,
+          formatDateTime(t.checkedInAt)
+        ]
+      })
+      exportToExcel(`Hoat_dong_soat_ve_${staffPeriod}_${staffFrom}_to_${staffTo}`, headers, rows)
+    }
+
+    const handleExportStaffSalesExcel = () => {
+      const headers = ['STT', 'Mã đơn', 'Phim & Ghế', 'Khách hàng', 'Thời gian bán']
+      const rows = filteredBookings.map((b, idx) => {
+        const movieTitle = b.showtime?.movie?.title || 'N/A';
+        const seatList = b.tickets?.map(t => t.seat?.name).filter(Boolean).join(', ') || 'N/A';
+        const custName = b.user
+          ? `${b.user.firstName || ''} ${b.user.lastName || ''}`.trim() || b.user.email
+          : b.customerName || 'Khách vãng lai';
+        return [
+          idx + 1,
+          b._id ? `#${b._id.slice(-6).toUpperCase()}` : 'N/A',
+          `${movieTitle} (Ghế: ${seatList})`,
+          custName,
+          formatDateTime(b.createdAt)
+        ]
+      })
+      exportToExcel(`Hoat_dong_ban_ve_${staffPeriod}_${staffFrom}_to_${staffTo}`, headers, rows)
+    }
+
     return (
       <div className="sd">
         <style>{`
@@ -925,8 +1042,8 @@ export default function AdminStatistics() {
             </div>
 
             <div className="sd-card">
-              <div className="sd-card-head" style={{paddingBottom: 0, borderBottom: 'none'}}>
-                <div className="sd-tabs">
+              <div className="sd-card-head" style={{paddingBottom: 0, borderBottom: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px'}}>
+                <div className="sd-tabs" style={{ borderBottom: 'none', marginBottom: 0 }}>
                   <button type="button" className={`sd-tab-btn ${staffTab === 'scans' ? 'active' : ''}`} onClick={() => setStaffTab('scans')}>
                     🎟️ Soát vé <span className="sd-tab-count">{filteredTickets.length}</span>
                   </button>
@@ -934,6 +1051,24 @@ export default function AdminStatistics() {
                     🏢 Bán vé <span className="sd-tab-count">{filteredBookings.length}</span>
                   </button>
                 </div>
+                {staffTab === 'scans' && filteredTickets.length > 0 && (
+                  <button 
+                    type="button" 
+                    className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                    onClick={handleExportStaffScansExcel}
+                  >
+                    📊 Xuất Excel
+                  </button>
+                )}
+                {staffTab === 'sales' && filteredBookings.length > 0 && (
+                  <button 
+                    type="button" 
+                    className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                    onClick={handleExportStaffSalesExcel}
+                  >
+                    📊 Xuất Excel
+                  </button>
+                )}
               </div>
               <div className="sd-card-body" style={{paddingTop: 0}}>
                 {staffTab === 'scans' && (

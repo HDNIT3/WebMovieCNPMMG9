@@ -21,6 +21,7 @@ export default function ImageUploadField({
   placeholder = 'https://...',
   required = false,
   previewHeight = 120,
+  onBlur,
 }) {
   const inputRef = useRef(null)
   const [dragOver, setDragOver] = useState(false)
@@ -95,6 +96,7 @@ export default function ImageUploadField({
           className="form-control"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
           placeholder={placeholder}
           required={required && !value}
         />
