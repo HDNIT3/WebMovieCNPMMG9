@@ -7,6 +7,7 @@ import {
 } from 'chart.js'
 import { Bar, Line } from 'react-chartjs-2'
 import { getRevenue, getTickets } from '../../services/statistics.api.js'
+import { exportToExcel } from '../../util/export.js'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, Title, Tooltip, Legend, Filler)
 
@@ -88,12 +89,13 @@ function PeriodFilter({ period, from, to, onPeriod, onFrom, onTo }) {
   )
 }
 
-function SectionCard({ title, icon, children }) {
+function SectionCard({ title, icon, action, children }) {
   return (
     <div className="stat-section-card">
-      <div className="stat-section-header">
+      <div className="stat-section-header" style={{ display: 'flex', alignItems: 'center' }}>
         <span className="stat-section-icon">{icon}</span>
-        <h3>{title}</h3>
+        <h3 style={{ flex: 1, margin: 0 }}>{title}</h3>
+        {action && <div className="stat-section-action">{action}</div>}
       </div>
       <div className="stat-section-body">{children}</div>
     </div>
@@ -174,6 +176,18 @@ export default function AdminRevenueStats() {
       },
     }
 
+    const handleExportRevenueExcel = () => {
+      const headers = ['STT', 'Kỳ', 'Số đơn', 'Doanh thu']
+      const rows = items.map((r, i) => [
+        i + 1,
+        r.label,
+        r.bookingCount,
+        r.totalRevenue
+      ])
+      rows.push(['Tổng', '', revData?.totalBookings || 0, revData?.totalRevenue || 0])
+      exportToExcel(`Bao_cao_doanh_thu_${revPeriod}_${revFrom}_to_${revTo}`, headers, rows)
+    }
+
     return (
       <>
         <PeriodFilter period={revPeriod} from={revFrom} to={revTo} onPeriod={handleRevPeriod} onFrom={setRevFrom} onTo={setRevTo} />
@@ -184,7 +198,21 @@ export default function AdminRevenueStats() {
         <SectionCard title="Biểu đồ doanh thu" icon="📈">
           {revLoading ? <Spinner /> : items.length === 0 ? <Empty /> : <div style={{ height: 300 }}><Line data={chartData} options={opts} /></div>}
         </SectionCard>
-        <SectionCard title="Bảng chi tiết doanh thu" icon="📋">
+        <SectionCard 
+          title="Bảng chi tiết doanh thu" 
+          icon="📋"
+          action={
+            items.length > 0 && !revLoading && (
+              <button 
+                type="button" 
+                className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                onClick={handleExportRevenueExcel}
+              >
+                📊 Xuất Excel
+              </button>
+            )
+          }
+        >
           {revLoading ? <Spinner /> : items.length === 0 ? <Empty /> : (
             <div className="stat-table-wrap">
               <table className="stat-table">
@@ -229,6 +257,18 @@ export default function AdminRevenueStats() {
       }],
     }
 
+    const handleExportTicketsExcel = () => {
+      const headers = ['STT', 'Kỳ', 'Số vé', 'Doanh thu']
+      const rows = items.map((r, i) => [
+        i + 1,
+        r.label,
+        r.ticketCount,
+        r.totalRevenue
+      ])
+      rows.push(['Tổng', '', tikData?.totalTickets || 0, totalRevTik])
+      exportToExcel(`Bao_cao_ve_ban_${tikPeriod}_${tikFrom}_to_${tikTo}`, headers, rows)
+    }
+
     return (
       <>
         <PeriodFilter period={tikPeriod} from={tikFrom} to={tikTo} onPeriod={handleTikPeriod} onFrom={setTikFrom} onTo={setTikTo} />
@@ -239,7 +279,21 @@ export default function AdminRevenueStats() {
         <SectionCard title="Biểu đồ vé đã bán" icon="📊">
           {tikLoading ? <Spinner /> : items.length === 0 ? <Empty /> : <div style={{ height: 300 }}><Bar data={chartData} options={CHART_OPTS_BASE} /></div>}
         </SectionCard>
-        <SectionCard title="Bảng chi tiết vé bán" icon="📋">
+        <SectionCard 
+          title="Bảng chi tiết vé bán" 
+          icon="📋"
+          action={
+            items.length > 0 && !tikLoading && (
+              <button 
+                type="button" 
+                className="btn btn-sm btn-success d-flex align-items-center gap-1"
+                onClick={handleExportTicketsExcel}
+              >
+                📊 Xuất Excel
+              </button>
+            )
+          }
+        >
           {tikLoading ? <Spinner /> : items.length === 0 ? <Empty /> : (
             <div className="stat-table-wrap">
               <table className="stat-table">
