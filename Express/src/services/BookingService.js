@@ -526,6 +526,21 @@ const BookingService = {
     if (!booking) throwError('Không tìm thấy đơn đặt vé tương ứng.');
     if (booking.status === 'REFUNDED') throwError('Đơn hàng này đã hoàn tiền (REFUNDED). Vé không còn hiệu lực.');
     if (booking.status !== 'PAID') throwError(`Đơn hàng này đang ở trạng thái "${booking.status}", chưa được thanh toán thành công.`);
+
+    // Kiểm tra xem suất chiếu đã kết thúc chưa
+    const showtime = booking.showtime;
+    if (showtime) {
+      const now = new Date();
+      const duration = showtime.movie?.durationMinutes || 120;
+      const endTime = showtime.endTime
+        ? new Date(showtime.endTime)
+        : new Date(new Date(showtime.startTime).getTime() + duration * 60 * 1000);
+
+      if (now > endTime) {
+        throwError('Suất chiếu của bộ phim này đã kết thúc. Không thể soát vé!');
+      }
+    }
+
     if (ticket.status === 'CHECKED_IN') {
       const fmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(ticket.checkedInAt);
       throwError(`Vé này đã được soát cổng trước đó vào lúc ${fmt}. Không thể tái sử dụng!`);
