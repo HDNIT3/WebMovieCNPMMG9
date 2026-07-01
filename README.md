@@ -111,6 +111,7 @@ Internet → Nginx (Port 80/443) → React SPA (Static)
 | 📜 Lịch sử | Xem lại lịch sử đặt vé |
 | ⭐ Đánh giá | Viết và xem đánh giá phim |
 | 💎 Điểm thưởng | Tích lũy điểm từ mỗi lần đặt vé |
+| 💬 Chat realtime | Chat bot hỗ trợ |
 
 ### 🛡 Dành cho Quản trị viên (Admin)
 
