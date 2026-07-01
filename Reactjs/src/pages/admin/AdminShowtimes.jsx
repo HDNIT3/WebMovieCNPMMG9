@@ -127,6 +127,32 @@ function getMinStartTime() {
   return toDateTimeLocalValue(getMinStartDate())
 }
 
+/**
+ * Chuyển giá trị datetime-local ("YYYY-MM-DDTHH:mm") sang ISO string
+ * có gắn kèm offset timezone của máy người dùng (ví dụ: "+07:00").
+ * Tránh bị backend hiểu nhầm là UTC khi không có timezone.
+ */
+function localDatetimeToISOWithOffset(datetimeLocalValue) {
+  if (!datetimeLocalValue) return ''
+  // Tạo Date từ chuỗi local (trình duyệt tự hiểu là giờ local)
+  const date = new Date(datetimeLocalValue)
+  if (Number.isNaN(date.getTime())) return datetimeLocalValue
+
+  // Lấy offset timezone của máy người dùng (phút, âm = phía đông)
+  const offsetMinutes = -date.getTimezoneOffset()
+  const sign = offsetMinutes >= 0 ? '+' : '-'
+  const absOffsetMinutes = Math.abs(offsetMinutes)
+  const offsetHH = String(Math.floor(absOffsetMinutes / 60)).padStart(2, '0')
+  const offsetMM = String(absOffsetMinutes % 60).padStart(2, '0')
+
+  const pad = (n) => String(n).padStart(2, '0')
+  // Build ISO string với offset đính kèm
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:00${sign}${offsetHH}:${offsetMM}`
+  )
+}
+
 function parseDateOnly(dateString) {
   const raw = String(dateString || '').trim()
   if (!raw) return null
@@ -240,31 +266,31 @@ function AdminShowtimes() {
   const minStartTime = getMinStartTime()
   const conflictedShowtimes =
     selectedAuditorium &&
-    startDate &&
-    endDate &&
-    !Number.isNaN(startDate.getTime()) &&
-    !Number.isNaN(endDate.getTime())
+      startDate &&
+      endDate &&
+      !Number.isNaN(startDate.getTime()) &&
+      !Number.isNaN(endDate.getTime())
       ? showtimes.filter((st) => {
-          const stId = st._id || st.id
-          if (editingId && String(stId) === String(editingId)) {
-            return false
-          }
+        const stId = st._id || st.id
+        if (editingId && String(stId) === String(editingId)) {
+          return false
+        }
 
-          const stAudiId = st.auditorium?._id || st.auditorium || st.auditoriumId
-          const selAudiId = selectedAuditorium._id || selectedAuditorium.id
-          if (String(stAudiId) !== String(selAudiId)) {
-            return false
-          }
+        const stAudiId = st.auditorium?._id || st.auditorium || st.auditoriumId
+        const selAudiId = selectedAuditorium._id || selectedAuditorium.id
+        if (String(stAudiId) !== String(selAudiId)) {
+          return false
+        }
 
-          const existedStart = new Date(st.startTime)
-          const existedEnd = new Date(st.endTime)
+        const existedStart = new Date(st.startTime)
+        const existedEnd = new Date(st.endTime)
 
-          if (Number.isNaN(existedStart.getTime()) || Number.isNaN(existedEnd.getTime())) {
-            return false
-          }
+        if (Number.isNaN(existedStart.getTime()) || Number.isNaN(existedEnd.getTime())) {
+          return false
+        }
 
-          return isTimeRangeOverlapped(startDate, endDate, existedStart, existedEnd)
-        })
+        return isTimeRangeOverlapped(startDate, endDate, existedStart, existedEnd)
+      })
       : []
   const hasScheduleConflict = conflictedShowtimes.length > 0
   const isSubmitDisabled = saving || auditoriums.length === 0 || movies.length === 0 || hasScheduleConflict
@@ -280,15 +306,15 @@ function AdminShowtimes() {
   const normalizedKeyword = normalizeForSearch(keyword)
   const filteredShowtimes = normalizedKeyword
     ? showtimes.filter((st) => {
-        const strategy = detectStrategy(st.startTime)
-        const mvTitle = st.movie?.title || st.movieTitle || ''
-        const audName = st.auditorium?.name || st.auditoriumName || ''
-        return (
-          normalizeForSearch(mvTitle).includes(normalizedKeyword) ||
-          normalizeForSearch(audName).includes(normalizedKeyword) ||
-          normalizeForSearch(strategy.label).includes(normalizedKeyword)
-        )
-      })
+      const strategy = detectStrategy(st.startTime)
+      const mvTitle = st.movie?.title || st.movieTitle || ''
+      const audName = st.auditorium?.name || st.auditoriumName || ''
+      return (
+        normalizeForSearch(mvTitle).includes(normalizedKeyword) ||
+        normalizeForSearch(audName).includes(normalizedKeyword) ||
+        normalizeForSearch(strategy.label).includes(normalizedKeyword)
+      )
+    })
     : showtimes
   const groupedShowtimes = useMemo(() => {
     const movieLookup = new Map(movies.map((movie) => [String(movie._id || movie.id), movie]))
@@ -323,17 +349,17 @@ function AdminShowtimes() {
           .sort((a, b) => toTimestamp(a.startTime) - toTimestamp(b.startTime))
 
         sortedItems.forEach((st) => {
-            const dateKey = getDateGroupKey(st.startTime)
-            if (!byDate.has(dateKey)) {
-              byDate.set(dateKey, {
-                dateKey,
-                dateLabel: formatDateOnlyVi(dateKey),
-                items: [],
-              })
-            }
+          const dateKey = getDateGroupKey(st.startTime)
+          if (!byDate.has(dateKey)) {
+            byDate.set(dateKey, {
+              dateKey,
+              dateLabel: formatDateOnlyVi(dateKey),
+              items: [],
+            })
+          }
 
-            byDate.get(dateKey).items.push(st)
-          })
+          byDate.get(dateKey).items.push(st)
+        })
 
         return {
           ...group,
@@ -479,11 +505,11 @@ function AdminShowtimes() {
     try {
       const strategy = detectStrategy(form.startTime)
       const basePriceComputed = Math.round(Number(form.standardPrice) * strategy.multiplier)
-      
+
       const payload = {
         movie: form.movieId,
         auditorium: form.auditoriumId,
-        startTime: form.startTime.slice(0, 16) + ':00',
+        startTime: localDatetimeToISOWithOffset(form.startTime),
         baseTicketPrice: basePriceComputed,
       }
       if (editingId) {
