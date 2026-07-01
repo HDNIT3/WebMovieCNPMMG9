@@ -14,10 +14,15 @@ const ShowtimeService = {
   },
 
   _requireMovie: async (movieId) => {
-    const movie = await Movie.findById(movieId).select('_id durationMinutes').lean();
+    const movie = await Movie.findById(movieId).select('_id durationMinutes status').lean();
     if (!movie) {
       const err = new Error('Không tìm thấy phim.');
       err.statusCode = 404;
+      throw err;
+    }
+    if (movie.status === 'STOPPED') {
+      const err = new Error('Không thể thêm suất chiếu cho phim đang ngưng chiếu.');
+      err.statusCode = 400;
       throw err;
     }
     return movie;
