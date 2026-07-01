@@ -91,7 +91,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
     status: statusFilter !== 'ALL' ? statusFilter : undefined,
     genreId: genreFilter !== 'ALL' ? genreFilter : undefined,
     page,
-    limit: 6,
+    limit: 8,
   }
 
   const { movies, genres, pagination, isLoading, errorMessage } = useMovieCatalog(queryParams)
@@ -140,7 +140,7 @@ export default function MoviePage({ searchTerm = '', onOpenMovie }) {
       <section className="movie-section movie-section--page">
         <div className="movie-grid movie-grid--catalog">
           {isLoading
-            ? Array.from({ length: 6 }).map((_, index) => (
+            ? Array.from({ length: 8 }).map((_, index) => (
                 <article key={index} className="movie-card movie-card--catalog movie-card--placeholder">
                   <div className="movie-card__poster-wrap movie-card__poster-wrap--placeholder" />
                   <div className="movie-card__body">
