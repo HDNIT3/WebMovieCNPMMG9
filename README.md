@@ -1,6 +1,7 @@
 # Movie Ticket Booking Project (Movie_Group9_CCNPMM)
 
 Dự án Hệ thống Quản lý và Đặt vé xem phim, được phát triển với mô hình Client-Server. Hệ thống cung cấp các tính năng từ quản lý hệ thống cho Admin đến trải nghiệm đặt vé mượt mà cho khách hàng.
+Link : https://ticket-movie-nhom09.duckdns.org/
 
 ## Thành viên
 - Phan Ngọc Duy - Nhóm trưởng
