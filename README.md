@@ -27,7 +27,7 @@ Phát triển bởi nhóm sinh viên — Môn học CCNPMM
 | Họ và tên | Vai trò |
 |---|---|
 | Phan Ngọc Duy | Nhóm trưởng |
-| Huỳnh Duy Nguyên | Thành viên |
+| Huỳnh Duy Nguyên github củ HuynhDuyNguyenITSPK| Thành viên |
 | Huỳnh Duy Nguyễn | Thành viên |
 
 ---
